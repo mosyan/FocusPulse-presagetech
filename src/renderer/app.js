@@ -1,19 +1,21 @@
 /**
- * FocusPulse — Accessible Renderer Controller
- * Communicates strictly through context-isolated window.focusPulse IPC bridge.
+ * FocusPulse Studio v1.0 — Multi-Tab Accessible Renderer Controller
+ * Communicates strictly via context-isolated window.focusPulse IPC bridge.
  */
 
 const api = window.focusPulse;
 
 const screens = {
   consent: document.getElementById('screenConsent'),
-  dashboard: document.getElementById('screenDashboard'),
-  pacer: document.getElementById('screenPacer'),
+  studio: document.getElementById('screenStudio'),
   summary: document.getElementById('screenSummary'),
 };
 
 const el = {
   sdkBadge: document.getElementById('sdkBadge'),
+  talkingPill: document.getElementById('talkingPill'),
+  focusTimerPill: document.getElementById('focusTimerPill'),
+  focusTimerText: document.getElementById('focusTimerText'),
   btnAudio: document.getElementById('btnAudio'),
   btnMotion: document.getElementById('btnMotion'),
   btnTheme: document.getElementById('btnTheme'),
@@ -23,42 +25,75 @@ const el = {
   btnDismissError: document.getElementById('btnDismissError'),
 
   cameraSelect: document.getElementById('cameraSelect'),
+  initSensitivity: document.getElementById('initSensitivity'),
+  chkFace: document.getElementById('chkFace'),
+  chkEda: document.getElementById('chkEda'),
   chkTelemetry: document.getElementById('chkTelemetry'),
   chkConsent: document.getElementById('chkConsent'),
   btnStart: document.getElementById('btnStart'),
   apiKeyStatus: document.getElementById('apiKeyStatus'),
 
   comfortPill: document.getElementById('comfortPill'),
-  sessionClock: document.getElementById('sessionClock'),
   calibrationWrap: document.getElementById('calibrationWrap'),
   calibrationFill: document.getElementById('calibrationFill'),
   calibrationLabel: document.getElementById('calibrationLabel'),
-  btnPrivacyView: document.getElementById('btnPrivacyView'),
-  btnOpenPacer: document.getElementById('btnOpenPacer'),
-  nudgeBanner: document.getElementById('nudgeBanner'),
-  nudgeReason: document.getElementById('nudgeReason'),
-  btnNudgePacer: document.getElementById('btnNudgePacer'),
-  btnDismissNudge: document.getElementById('btnDismissNudge'),
+  sessionClock: document.getElementById('sessionClock'),
   valDot: document.getElementById('valDot'),
   validationText: document.getElementById('validationText'),
+  fpsChip: document.getElementById('fpsChip'),
+  nudgeBanner: document.getElementById('nudgeBanner'),
+  nudgeTitle: document.getElementById('nudgeTitle'),
+  nudgeReason: document.getElementById('nudgeReason'),
+  btnNudgeAction: document.getElementById('btnNudgeAction'),
+  btnDismissNudge: document.getElementById('btnDismissNudge'),
 
-  previewCanvas: document.getElementById('previewCanvas'),
-  framingGuide: document.getElementById('framingGuide'),
-  privacyOverlay: document.getElementById('privacyOverlay'),
+  comfortRingFill: document.getElementById('comfortRingFill'),
+  comfortScore: document.getElementById('comfortScore'),
+  baselineSummary: document.getElementById('baselineSummary'),
+  breaksCount: document.getElementById('breaksCount'),
+  eyeRestsCount: document.getElementById('eyeRestsCount'),
 
   breathValue: document.getElementById('breathValue'),
   breathConf: document.getElementById('breathConf'),
   breathDelta: document.getElementById('breathDelta'),
-  breathSpark: document.getElementById('breathSpark'),
-
   pulseValue: document.getElementById('pulseValue'),
   pulseConf: document.getElementById('pulseConf'),
   pulseDelta: document.getElementById('pulseDelta'),
+  hrvValue: document.getElementById('hrvValue'),
+  hrvConf: document.getElementById('hrvConf'),
+  hrvSub: document.getElementById('hrvSub'),
+  blinkValue: document.getElementById('blinkValue'),
+  blinkState: document.getElementById('blinkState'),
+  blinkTotal: document.getElementById('blinkTotal'),
+
+  respWaveCanvas: document.getElementById('respWaveCanvas'),
+  pulseWaveCanvas: document.getElementById('pulseWaveCanvas'),
+  edaWaveCanvas: document.getElementById('edaWaveCanvas'),
+  abdBalanceBadge: document.getElementById('abdBalanceBadge'),
+  prqBadge: document.getElementById('prqBadge'),
+  previewCanvas: document.getElementById('previewCanvas'),
+  framingGuide: document.getElementById('framingGuide'),
+  privacyOverlay: document.getElementById('privacyOverlay'),
+  btnPrivacyView: document.getElementById('btnPrivacyView'),
+
+  // Signals Lab
+  hrvLabConf: document.getElementById('hrvLabConf'),
+  labRmssd: document.getElementById('labRmssd'),
+  labSdnn: document.getElementById('labSdnn'),
+  labMeanNn: document.getElementById('labMeanNn'),
+  labBaevsky: document.getElementById('labBaevsky'),
+  labPrq: document.getElementById('labPrq'),
+  labAbdShare: document.getElementById('labAbdShare'),
+  abdBalanceFill: document.getElementById('abdBalanceFill'),
+  edaStatus: document.getElementById('edaStatus'),
+  edaValue: document.getElementById('edaValue'),
+  exprStatus: document.getElementById('exprStatus'),
+  exprBars: document.getElementById('exprBars'),
+  breathSpark: document.getElementById('breathSpark'),
   pulseSpark: document.getElementById('pulseSpark'),
 
-  hrvValue: document.getElementById('hrvValue'),
-  breaksCount: document.getElementById('breaksCount'),
-
+  // Pacer
+  pacerTitle: document.getElementById('pacerTitle'),
   breathOrb: document.getElementById('breathOrb'),
   pacerPhase: document.getElementById('pacerPhase'),
   pacerCount: document.getElementById('pacerCount'),
@@ -66,29 +101,56 @@ const el = {
   pacerLivePulse: document.getElementById('pacerLivePulse'),
   pacerTimer: document.getElementById('pacerTimer'),
   pacerResult: document.getElementById('pacerResult'),
+  btnStartPacerRun: document.getElementById('btnStartPacerRun'),
   btnFinishPacer: document.getElementById('btnFinishPacer'),
 
+  // Settings & Log
+  setSensitivity: document.getElementById('setSensitivity'),
+  setBreathDelta: document.getElementById('setBreathDelta'),
+  lblBreathDelta: document.getElementById('lblBreathDelta'),
+  setPulseDelta: document.getElementById('setPulseDelta'),
+  lblPulseDelta: document.getElementById('lblPulseDelta'),
+  setFocusMin: document.getElementById('setFocusMin'),
+  lblFocusMin: document.getElementById('lblFocusMin'),
+  setEyeGuard: document.getElementById('setEyeGuard'),
+  setMeetingSafe: document.getElementById('setMeetingSafe'),
+  btnExportJsonLive: document.getElementById('btnExportJsonLive'),
+  btnExportCsvLive: document.getElementById('btnExportCsvLive'),
+  settingsMsg: document.getElementById('settingsMsg'),
+  eventLog: document.getElementById('eventLog'),
+
+  // Summary
   summaryGrid: document.getElementById('summaryGrid'),
-  btnExport: document.getElementById('btnExport'),
+  btnExportJson: document.getElementById('btnExportJson'),
+  btnExportCsv: document.getElementById('btnExportCsv'),
   btnWipe: document.getElementById('btnWipe'),
   exportMsg: document.getElementById('exportMsg'),
 };
 
 const state = {
   screen: 'consent',
+  activeTab: 'overview',
   sessionActive: false,
   sessionStartMs: null,
+  focusBlockMin: 25,
   clockTimer: null,
   audioEnabled: false,
   reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false,
   privacyView: false,
-  pattern: [4, 4, 6],
+  pendingNudgeKind: 'breathing',
+
+  ritual: '4-4-6',
+  ritualDur: 60,
+  ritualKind: 'breathing',
   pacerTimerId: null,
   pacerRemainingSec: 60,
-  latestBreath: null,
-  latestPulse: null,
+
   breathSeries: [],
   pulseSeries: [],
+  chestBuf: [],
+  abdBuf: [],
+  pulseWaveBuf: [],
+  edaBuf: [],
 };
 
 const previewCtx = el.previewCanvas.getContext('2d');
@@ -98,6 +160,13 @@ function showScreen(name) {
   state.screen = name;
   Object.entries(screens).forEach(([k, node]) => node.classList.toggle('active', k === name));
   el.btnKill.classList.toggle('hidden', !state.sessionActive);
+  el.focusTimerPill.classList.toggle('hidden', !state.sessionActive);
+}
+
+function switchTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tab}`));
 }
 
 function showError(msg) {
@@ -105,7 +174,7 @@ function showError(msg) {
   el.errorBanner.classList.remove('hidden');
 }
 
-function chime(freq = 440, duration = 0.22) {
+function chime(freq = 440, duration = 0.24) {
   if (!state.audioEnabled) return;
   try {
     audioCtx = audioCtx || new AudioContext();
@@ -113,43 +182,62 @@ function chime(freq = 440, duration = 0.22) {
     const gain = audioCtx.createGain();
     osc.type = 'sine';
     osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.055, audioCtx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
     osc.start();
     osc.stop(audioCtx.currentTime + duration);
   } catch {
-    // Ignore audio errors on headless setups
+    // Ignore audio errors
   }
 }
 
-function drawSparkline(canvas, values, color) {
+function appendBuf(buf, values, max = 90) {
+  for (const v of values) {
+    buf.push(v);
+    if (buf.length > max) buf.shift();
+  }
+}
+
+function drawMultiWave(canvas, seriesList) {
   const ctx = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
-  if (values.length < 2) return;
 
-  const min = Math.min(...values) - 1;
-  const max = Math.max(...values) + 1;
-  const span = Math.max(1, max - min);
-
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2.2;
-  ctx.lineJoin = 'round';
+  // Subtle horizontal grid
+  ctx.strokeStyle = 'rgba(148, 179, 209, 0.1)';
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  values.forEach((v, idx) => {
-    const x = (idx / (values.length - 1)) * w;
-    const y = h - 6 - ((v - min) / span) * (h - 12);
-    if (idx === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  });
+  ctx.moveTo(0, h / 2);
+  ctx.lineTo(w, h / 2);
   ctx.stroke();
+
+  const all = seriesList.flatMap((s) => s.values);
+  if (all.length < 2) return;
+  const min = Math.min(...all);
+  const max = Math.max(...all);
+  const span = Math.max(0.001, max - min);
+
+  for (const s of seriesList) {
+    if (s.values.length < 2) continue;
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = s.width || 2.1;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    s.values.forEach((v, i) => {
+      const x = (i / (s.values.length - 1)) * w;
+      const y = h - 10 - ((v - min) / span) * (h - 20);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
 }
 
 function renderVideoFrame(frame) {
-  if (state.privacyView || state.screen !== 'dashboard') return;
+  if (state.privacyView || state.screen !== 'studio' || state.activeTab !== 'overview') return;
   const { buffer, width, height, stride, pixelFormat } = frame;
   if (!buffer || !width || !height) return;
 
@@ -161,31 +249,18 @@ function renderVideoFrame(frame) {
   const src = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
   const imgData = previewCtx.createImageData(width, height);
   const dst = imgData.data;
-
-  // SmartSpectra PixelFormat: kRGB=0, kBGR=1, kRGBA=2, kBGRA=3
   const rowStride = stride || width * (pixelFormat === 2 || pixelFormat === 3 ? 4 : 3);
+
   if (pixelFormat === 2) {
     for (let y = 0; y < height; y++) {
-      const sOff = y * rowStride;
-      const dOff = y * width * 4;
-      dst.set(src.subarray(sOff, sOff + width * 4), dOff);
+      dst.set(src.subarray(y * rowStride, y * rowStride + width * 4), y * width * 4);
     }
-  } else if (pixelFormat === 3) {
+  } else if (pixelFormat === 3 || pixelFormat === 1) {
+    const step = pixelFormat === 3 ? 4 : 3;
     for (let y = 0; y < height; y++) {
       let s = y * rowStride;
       let d = y * width * 4;
-      for (let x = 0; x < width; x++, s += 4, d += 4) {
-        dst[d] = src[s + 2];
-        dst[d + 1] = src[s + 1];
-        dst[d + 2] = src[s];
-        dst[d + 3] = 255;
-      }
-    }
-  } else if (pixelFormat === 1) {
-    for (let y = 0; y < height; y++) {
-      let s = y * rowStride;
-      let d = y * width * 4;
-      for (let x = 0; x < width; x++, s += 3, d += 4) {
+      for (let x = 0; x < width; x++, s += step, d += 4) {
         dst[d] = src[s + 2];
         dst[d + 1] = src[s + 1];
         dst[d + 2] = src[s];
@@ -193,7 +268,6 @@ function renderVideoFrame(frame) {
       }
     }
   } else {
-    // Default kRGB (0)
     for (let y = 0; y < height; y++) {
       let s = y * rowStride;
       let d = y * width * 4;
@@ -210,77 +284,158 @@ function renderVideoFrame(frame) {
 
 function updateClock() {
   if (!state.sessionStartMs) return;
-  const sec = Math.floor((Date.now() - state.sessionStartMs) / 1000);
-  const mm = String(Math.floor(sec / 60)).padStart(2, '0');
-  const ss = String(sec % 60).padStart(2, '0');
-  el.sessionClock.textContent = `${mm}:${ss}`;
+  const elapsed = Math.floor((Date.now() - state.sessionStartMs) / 1000);
+  el.sessionClock.textContent = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
+
+  const blockSec = state.focusBlockMin * 60;
+  const rem = Math.max(0, blockSec - (elapsed % blockSec));
+  el.focusTimerText.textContent = `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
 }
 
-function resetUiNumbers() {
+function renderEvents(events = []) {
+  if (!events.length) {
+    el.eventLog.innerHTML = '<p class="muted-note">No events recorded yet.</p>';
+    return;
+  }
+  el.eventLog.innerHTML = events
+    .slice()
+    .reverse()
+    .map((e) => {
+      const t = new Date(e.timestamp).toLocaleTimeString([], { hour12: false });
+      return `<div class="event-row"><span class="event-time">${t}</span><span>${e.message}</span></div>`;
+    })
+    .join('');
+}
+
+function renderExpressions(expressions) {
+  if (!expressions || !Array.isArray(expressions.scores)) return;
+  el.exprStatus.textContent = expressions.stable ? 'stable' : 'live';
+  const top = expressions.scores.slice(0, 5);
+  el.exprBars.innerHTML = top
+    .map(
+      (s) => `
+      <div class="expr-row">
+        <span>${s.label}</span>
+        <div class="expr-track"><div style="width:${Math.min(100, s.confidence)}%"></div></div>
+        <span>${Math.round(s.confidence)}%</span>
+      </div>`
+    )
+    .join('');
+}
+
+function resetUi() {
   state.breathSeries = [];
   state.pulseSeries = [];
-  state.latestBreath = null;
-  state.latestPulse = null;
-  el.breathValue.textContent = '—';
-  el.pulseValue.textContent = '—';
-  el.hrvValue.textContent = '—';
-  el.breathConf.textContent = '—';
-  el.pulseConf.textContent = '—';
-  el.breathDelta.textContent = '';
-  el.pulseDelta.textContent = '';
-  el.breaksCount.textContent = '0 resets taken';
-  el.calibrationFill.style.width = '0%';
-  el.calibrationLabel.textContent = '0%';
-  el.calibrationWrap.classList.remove('hidden');
-  el.nudgeBanner.classList.add('hidden');
-  previewCtx.clearRect(0, 0, el.previewCanvas.width, el.previewCanvas.height);
-  drawSparkline(el.breathSpark, [], '#4ecdc4');
-  drawSparkline(el.pulseSpark, [], '#ff8c6b');
-}
+  state.chestBuf = [];
+  state.abdBuf = [];
+  state.pulseWaveBuf = [];
+  state.edaBuf = [];
 
-function fmtDelta(val, unit) {
-  if (val === null || val === undefined) return '';
-  const sign = val > 0 ? '+' : '';
-  return `${sign}${val.toFixed(1)} ${unit} vs baseline`;
+  ['breathValue', 'pulseValue', 'hrvValue', 'blinkValue', 'edaValue'].forEach((k) => {
+    el[k].textContent = '—';
+  });
+  el.comfortScore.textContent = '—';
+  el.comfortRingFill.style.strokeDashoffset = '314.16';
+  el.baselineSummary.textContent = 'Collecting initial baseline…';
+  el.breathDelta.textContent = 'Warming up';
+  el.pulseDelta.textContent = 'Warming up';
+  el.blinkTotal.textContent = '0 blinks counted';
+  el.breaksCount.textContent = '0 resets';
+  el.eyeRestsCount.textContent = '0 eye rests';
+  el.nudgeBanner.classList.add('hidden');
+  el.eventLog.innerHTML = '<p class="muted-note">No events recorded yet.</p>';
+  el.exprBars.innerHTML = '<p class="muted-note">Waiting for face &amp; expression frames…</p>';
+  previewCtx.clearRect(0, 0, el.previewCanvas.width, el.previewCanvas.height);
+  drawMultiWave(el.respWaveCanvas, []);
+  drawMultiWave(el.pulseWaveCanvas, []);
+  drawMultiWave(el.edaWaveCanvas, []);
+  drawMultiWave(el.breathSpark, []);
+  drawMultiWave(el.pulseSpark, []);
 }
 
 function handleMetrics({ sample, analysis }) {
+  if (sample.fps) el.fpsChip.textContent = `${sample.fps} fps`;
+
   if (sample.breathingRpm !== null) {
-    state.latestBreath = sample.breathingRpm;
     el.breathValue.textContent = sample.breathingRpm.toFixed(1);
-    el.breathConf.textContent =
-      sample.breathConfidence !== null ? `conf ${Math.round(sample.breathConfidence)}%` : sample.breathStable ? 'stable' : 'warming up';
+    el.breathConf.textContent = sample.breathConfidence !== null ? `${Math.round(sample.breathConfidence)}%` : sample.breathStable ? 'stable' : 'live';
     el.pacerLiveBreath.textContent = `${sample.breathingRpm.toFixed(1)} rpm`;
     state.breathSeries.push(sample.breathingRpm);
     if (state.breathSeries.length > 40) state.breathSeries.shift();
-    drawSparkline(el.breathSpark, state.breathSeries, '#4ecdc4');
+    drawMultiWave(el.breathSpark, [{ values: state.breathSeries, color: '#45d3c8' }]);
   }
 
   if (sample.pulseBpm !== null) {
-    state.latestPulse = sample.pulseBpm;
     el.pulseValue.textContent = sample.pulseBpm.toFixed(0);
-    el.pulseConf.textContent =
-      sample.pulseConfidence !== null ? `conf ${Math.round(sample.pulseConfidence)}%` : sample.pulseStable ? 'stable' : 'warming up';
+    el.pulseConf.textContent = sample.pulseConfidence !== null ? `${Math.round(sample.pulseConfidence)}%` : sample.pulseStable ? 'stable' : 'live';
     el.pacerLivePulse.textContent = `${sample.pulseBpm.toFixed(0)} bpm`;
     state.pulseSeries.push(sample.pulseBpm);
     if (state.pulseSeries.length > 40) state.pulseSeries.shift();
-    drawSparkline(el.pulseSpark, state.pulseSeries, '#ff8c6b');
+    drawMultiWave(el.pulseSpark, [{ values: state.pulseSeries, color: '#ff8b6a' }]);
   }
 
-  if (sample.hrvMs !== null) {
-    el.hrvValue.textContent = sample.hrvMs.toFixed(0);
+  if (sample.hrv) {
+    el.hrvValue.textContent = sample.hrv.rmssd !== null ? sample.hrv.rmssd.toFixed(0) : '—';
+    el.hrvConf.textContent = sample.hrv.confidence !== null ? `${sample.hrv.confidence}%` : 'live';
+    el.hrvLabConf.textContent = sample.hrv.stable ? 'stable' : 'warming up';
+    el.labRmssd.textContent = sample.hrv.rmssd !== null ? `${sample.hrv.rmssd} ms` : '— ms';
+    el.labSdnn.textContent = sample.hrv.sdnn !== null ? `${sample.hrv.sdnn} ms` : '— ms';
+    el.labMeanNn.textContent = sample.hrv.meanNn !== null ? `${sample.hrv.meanNn} ms` : '— ms';
+    el.labBaevsky.textContent = sample.hrv.baevsky !== null ? String(sample.hrv.baevsky) : '—';
   }
 
-  el.breaksCount.textContent = `${analysis.breaksTaken} reset${analysis.breaksTaken === 1 ? '' : 's'} taken`;
+  if (sample.prq !== null) {
+    el.prqBadge.textContent = `PRQ ${sample.prq}`;
+    el.labPrq.textContent = String(sample.prq);
+  }
 
+  if (sample.chestWave?.length || sample.abdomenWave?.length) {
+    appendBuf(state.chestBuf, sample.chestWave || [], 90);
+    appendBuf(state.abdBuf, sample.abdomenWave || [], 90);
+    drawMultiWave(el.respWaveCanvas, [
+      { values: state.chestBuf, color: '#45d3c8', width: 2 },
+      { values: state.abdBuf, color: '#7e97ff', width: 2 },
+    ]);
+  }
+  if (sample.abdomenRatio !== null) {
+    el.abdBalanceBadge.textContent = `Abdomen ${sample.abdomenRatio}%`;
+    el.labAbdShare.textContent = `${sample.abdomenRatio}%`;
+    el.abdBalanceFill.style.left = `calc(${Math.min(96, Math.max(4, sample.abdomenRatio))}% - 3px)`;
+  }
+
+  if (sample.pulseWave?.length) {
+    appendBuf(state.pulseWaveBuf, sample.pulseWave, 110);
+    drawMultiWave(el.pulseWaveCanvas, [{ values: state.pulseWaveBuf, color: '#ff8b6a', width: 2.2 }]);
+  }
+
+  if (sample.edaValue !== null) {
+    el.edaValue.textContent = sample.edaValue.toFixed(3);
+    el.edaStatus.textContent = 'live';
+    appendBuf(state.edaBuf, sample.edaWave?.length ? sample.edaWave : [sample.edaValue], 80);
+    drawMultiWave(el.edaWaveCanvas, [{ values: state.edaBuf, color: '#52d69c', width: 2 }]);
+  }
+
+  if (sample.expressions) renderExpressions(sample.expressions);
+
+  // Blink & Talking
+  if (analysis.blinkRatePerMin !== null) {
+    el.blinkValue.textContent = String(analysis.blinkRatePerMin);
+    el.blinkTotal.textContent = `${analysis.totalBlinks} blinks counted`;
+    el.blinkState.textContent = analysis.blinkRatePerMin < 7 && analysis.totalBlinks > 0 ? 'low blink' : 'comfortable';
+  }
+  el.talkingPill.classList.toggle('hidden', !analysis.talkingActive);
+
+  // Comfort Ring & Status
   const labels = {
-    calibrating: 'Calibrating baseline…',
+    calibrating: 'Calibrating…',
     settled: 'Settled',
     engaged: 'Engaged',
-    elevated: 'Elevated vs baseline',
+    elevated: 'Elevated',
   };
   el.comfortPill.className = `state-pill ${analysis.comfortState}`;
   el.comfortPill.textContent = labels[analysis.comfortState] || analysis.comfortState;
+  el.breaksCount.textContent = `${analysis.breaksTaken} reset${analysis.breaksTaken === 1 ? '' : 's'}`;
+  el.eyeRestsCount.textContent = `${analysis.eyeRestsTaken} eye rest${analysis.eyeRestsTaken === 1 ? '' : 's'}`;
 
   if (!analysis.calibrated) {
     const pct = Math.round(analysis.calibrationProgress * 100);
@@ -289,36 +444,62 @@ function handleMetrics({ sample, analysis }) {
     el.calibrationWrap.classList.remove('hidden');
   } else {
     el.calibrationWrap.classList.add('hidden');
-    el.breathDelta.textContent = fmtDelta(analysis.breathDelta, 'rpm');
-    el.pulseDelta.textContent = fmtDelta(analysis.pulseDelta, 'bpm');
+    el.comfortScore.textContent = String(analysis.comfortScore);
+    const offset = 314.16 * (1 - analysis.comfortScore / 100);
+    el.comfortRingFill.style.strokeDashoffset = String(offset);
+    el.comfortRingFill.style.stroke =
+      analysis.comfortState === 'elevated' ? 'var(--elevated)' : analysis.comfortState === 'engaged' ? 'var(--engaged)' : 'var(--calm)';
+
+    el.baselineSummary.textContent = `Baseline: ${analysis.baselineBreath ?? '—'} rpm · ${analysis.baselinePulse ? Math.round(analysis.baselinePulse) : '—'} bpm`;
+    el.breathDelta.textContent = analysis.breathDelta !== null ? `${analysis.breathDelta > 0 ? '+' : ''}${analysis.breathDelta} rpm vs baseline` : 'At baseline';
+    el.pulseDelta.textContent = analysis.pulseDelta !== null ? `${analysis.pulseDelta > 0 ? '+' : ''}${analysis.pulseDelta} bpm vs baseline` : 'At baseline';
   }
 
-  if (analysis.shouldNudge && state.screen === 'dashboard') {
+  renderEvents(analysis.events);
+
+  if (analysis.shouldNudge) {
+    state.pendingNudgeKind = analysis.nudgeKind || 'breathing';
+    el.nudgeTitle.textContent =
+      state.pendingNudgeKind === 'eye-rest' ? '20-20-20 eye-care nudge' : 'Gentle breathing reset suggestion';
     el.nudgeReason.textContent = analysis.nudgeReason;
     el.nudgeBanner.classList.remove('hidden');
     chime(392, 0.35);
   }
 }
 
-async function openPacer() {
-  if (!state.sessionActive) return;
+function getRitualPhases() {
+  if (state.ritual === '20-20-20') {
+    return [{ name: 'Look 20 ft away', cls: 'hold', dur: 20, freq: 392 }];
+  }
+  const nums = state.ritual.split('-').map(Number);
+  if (nums.length === 4) {
+    return [
+      { name: 'Inhale', cls: 'inhale', dur: nums[0], freq: 392 },
+      { name: 'Hold', cls: 'hold', dur: nums[1], freq: 440 },
+      { name: 'Exhale', cls: 'exhale', dur: nums[2], freq: 329 },
+      { name: 'Hold', cls: 'exhale', dur: nums[3], freq: 294 },
+    ];
+  }
+  return [
+    { name: 'Inhale', cls: 'inhale', dur: nums[0], freq: 392 },
+    { name: 'Hold', cls: 'hold', dur: nums[1], freq: 440 },
+    { name: 'Exhale', cls: 'exhale', dur: nums[2], freq: 329 },
+  ];
+}
+
+async function startPacerRun() {
   el.nudgeBanner.classList.add('hidden');
   el.pacerResult.classList.add('hidden');
-  await api.startPacer();
-  showScreen('pacer');
+  el.btnStartPacerRun.classList.add('hidden');
+  el.btnFinishPacer.classList.remove('hidden');
+  await api.startPacer(state.ritualKind);
 
-  state.pacerRemainingSec = 60;
-  el.pacerTimer.textContent = '60s';
+  const phases = getRitualPhases();
+  state.pacerRemainingSec = state.ritualDur;
+  el.pacerTimer.textContent = `${state.pacerRemainingSec}s`;
 
-  const [inhale, hold, exhale] = state.pattern;
-  const phases = [
-    { name: 'Inhale', cls: 'inhale', dur: inhale, freq: 392 },
-    { name: 'Hold', cls: 'hold', dur: hold, freq: 440 },
-    { name: 'Exhale', cls: 'exhale', dur: exhale, freq: 329 },
-  ];
   let pIdx = 0;
   let count = phases[0].dur;
-
   const paint = () => {
     const p = phases[pIdx];
     el.pacerPhase.textContent = p.name;
@@ -333,7 +514,6 @@ async function openPacer() {
   state.pacerTimerId = setInterval(() => {
     state.pacerRemainingSec -= 1;
     el.pacerTimer.textContent = `${Math.max(0, state.pacerRemainingSec)}s`;
-
     count -= 1;
     if (count <= 0) {
       pIdx = (pIdx + 1) % phases.length;
@@ -341,45 +521,41 @@ async function openPacer() {
       chime(phases[pIdx].freq, 0.28);
     }
     paint();
-
-    if (state.pacerRemainingSec <= 0) {
-      finishPacer();
-    }
+    if (state.pacerRemainingSec <= 0) finishPacerRun();
   }, 1000);
 }
 
-async function finishPacer() {
+async function finishPacerRun() {
   if (state.pacerTimerId) {
     clearInterval(state.pacerTimerId);
     state.pacerTimerId = null;
   }
+  el.btnStartPacerRun.classList.remove('hidden');
+  el.btnFinishPacer.classList.add('hidden');
+  el.breathOrb.className = 'breath-orb';
+  el.pacerPhase.textContent = 'Done';
+  el.pacerCount.textContent = '✓';
+
   const delta = await api.completePacer();
-  if (delta && (delta.breathChange !== null || delta.pulseChange !== null)) {
-    const parts = [];
-    if (delta.breathChange !== null) {
-      parts.push(`Breathing: ${delta.beforeBreath} → ${delta.afterBreath} rpm (${delta.breathChange > 0 ? '+' : ''}${delta.breathChange})`);
-    }
-    if (delta.pulseChange !== null) {
-      parts.push(`Pulse: ${delta.beforePulse} → ${delta.afterPulse} bpm (${delta.pulseChange > 0 ? '+' : ''}${delta.pulseChange})`);
-    }
-    el.pacerResult.textContent = `Reset complete (${delta.durationSec}s) · ${parts.join(' · ')}`;
+  if (delta) {
+    const parts = [`Completed ${delta.kind === 'eye-rest' ? 'eye rest' : 'breathing reset'} (${delta.durationSec}s)`];
+    if (delta.breathChange !== null) parts.push(`Breathing: ${delta.beforeBreath} → ${delta.afterBreath} rpm (${delta.breathChange > 0 ? '+' : ''}${delta.breathChange})`);
+    if (delta.pulseChange !== null) parts.push(`Pulse: ${delta.beforePulse} → ${delta.afterPulse} bpm (${delta.pulseChange > 0 ? '+' : ''}${delta.pulseChange})`);
+    el.pacerResult.textContent = parts.join(' · ');
     el.pacerResult.classList.remove('hidden');
   }
-  setTimeout(() => {
-    if (state.screen === 'pacer' && state.sessionActive) showScreen('dashboard');
-  }, el.pacerResult.classList.contains('hidden') ? 0 : 2400);
 }
 
-function renderSummary(summary) {
-  const mm = Math.floor((summary.durationSec || 0) / 60);
-  const ss = (summary.durationSec || 0) % 60;
+function renderSummary(s) {
+  const mm = Math.floor((s.durationSec || 0) / 60);
+  const ss = (s.durationSec || 0) % 60;
   const boxes = [
-    ['Duration', `${mm}m ${ss}s`],
-    ['Resets Taken', String(summary.breaksTaken ?? 0)],
-    ['Samples (in RAM)', String(summary.samplesRecorded ?? 0)],
-    ['Baseline Breathing', summary.baselineBreath ? `${summary.baselineBreath} rpm` : '—'],
-    ['Average Breathing', summary.avgBreath ? `${summary.avgBreath} rpm` : '—'],
-    ['Baseline Pulse', summary.baselinePulse ? `${summary.baselinePulse} bpm` : '—'],
+    ['Session Duration', `${mm}m ${ss}s`],
+    ['Comfort Score', s.comfortScore ? `${s.comfortScore}/100` : '—'],
+    ['Resets / Eye Rests', `${s.breaksTaken ?? 0} / ${s.eyeRestsTaken ?? 0}`],
+    ['Baseline Breathing', s.baselineBreath ? `${s.baselineBreath} rpm` : '—'],
+    ['Baseline Pulse', s.baselinePulse ? `${s.baselinePulse} bpm` : '—'],
+    ['Total Blinks', String(s.totalBlinks ?? 0)],
   ];
   el.summaryGrid.innerHTML = boxes
     .map(([k, v]) => `<div class="sum-box"><small>${k}</small><strong>${v}</strong></div>`)
@@ -402,6 +578,24 @@ async function stopAndShowSummary() {
   showScreen('summary');
 }
 
+function syncSettingsUi(cfg) {
+  el.setSensitivity.value = cfg.sensitivity;
+  el.setBreathDelta.value = String(cfg.driftBreathDeltaRpm);
+  el.lblBreathDelta.textContent = String(cfg.driftBreathDeltaRpm);
+  el.setPulseDelta.value = String(cfg.driftPulseDeltaBpm);
+  el.lblPulseDelta.textContent = String(cfg.driftPulseDeltaBpm);
+  el.setFocusMin.value = String(cfg.focusBlockMinutes);
+  el.lblFocusMin.textContent = String(cfg.focusBlockMinutes);
+  el.setEyeGuard.checked = Boolean(cfg.eyeStrainEnabled);
+  el.setMeetingSafe.checked = Boolean(cfg.meetingSafe);
+  state.focusBlockMin = cfg.focusBlockMinutes;
+}
+
+async function handleExport(format, targetMsg) {
+  const r = await api.exportSummary(format);
+  targetMsg.textContent = r.saved ? `Saved locally to ${r.filePath}` : 'Export cancelled.';
+}
+
 async function init() {
   if (state.reducedMotion) {
     document.body.classList.add('reduced-motion');
@@ -410,13 +604,14 @@ async function init() {
 
   const status = await api.getStatus();
   el.sdkBadge.textContent = `SmartSpectra v${status.sdkVersion}`;
+  if (status.settings) syncSettingsUi(status.settings);
 
   el.cameraSelect.innerHTML = '';
   if (status.cameras.length > 0) {
     status.cameras.forEach((cam, idx) => {
       const opt = document.createElement('option');
       opt.value = cam.id;
-      opt.textContent = `${cam.name || `Camera ${idx + 1}`}`;
+      opt.textContent = cam.name || `Camera ${idx + 1}`;
       el.cameraSelect.appendChild(opt);
     });
   } else {
@@ -427,19 +622,24 @@ async function init() {
   }
 
   el.apiKeyStatus.textContent = status.hasApiKey
-    ? '✓ API key loaded from .env (kept in main process)'
+    ? '✓ API key loaded securely in main process'
     : '⚠ Missing PRESAGE_API_KEY in .env';
 
-  // IPC listeners
   api.onMetrics(handleMetrics);
-  api.onValidation(({ code, hint }) => {
+  api.onValidation(({ code, hint, fps }) => {
     el.validationText.textContent = hint || `Status code ${code}`;
     el.valDot.className = code === 0 ? 'val-dot ok' : 'val-dot warn';
+    if (fps) el.fpsChip.textContent = `${fps} fps`;
   });
   api.onFrame(renderVideoFrame);
   api.onError(({ message }) => showError(`SmartSpectra: ${message}`));
 
-  // UI events
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Consent & Start
   el.chkConsent.addEventListener('change', () => {
     el.btnStart.disabled = !(el.chkConsent.checked && status.hasApiKey);
   });
@@ -447,85 +647,121 @@ async function init() {
   el.btnStart.addEventListener('click', async () => {
     el.btnStart.disabled = true;
     el.errorBanner.classList.add('hidden');
-    resetUiNumbers();
+    resetUi();
     try {
       await api.startSession({
         cameraId: el.cameraSelect.value || null,
         enableTelemetry: el.chkTelemetry.checked,
+        enableFace: el.chkFace.checked,
+        enableEda: el.chkEda.checked,
         consentAccepted: el.chkConsent.checked,
+        settings: { sensitivity: el.initSensitivity.value },
       });
+      syncSettingsUi(await api.getSettings());
       state.sessionActive = true;
       state.sessionStartMs = Date.now();
       updateClock();
       state.clockTimer = setInterval(updateClock, 1000);
-      showScreen('dashboard');
+      switchTab('overview');
+      showScreen('studio');
     } catch (err) {
       showError(err.message);
       el.btnStart.disabled = !el.chkConsent.checked;
     }
   });
 
-  el.btnKill.addEventListener('click', stopAndShowSummary);
-  el.btnDismissError.addEventListener('click', () => el.errorBanner.classList.add('hidden'));
-  el.btnOpenPacer.addEventListener('click', openPacer);
-  el.btnNudgePacer.addEventListener('click', openPacer);
+  // Nudge actions
+  el.btnNudgeAction.addEventListener('click', () => {
+    switchTab('pacer');
+    const target = state.pendingNudgeKind === 'eye-rest' ? '20-20-20' : '4-4-6';
+    const chip = document.querySelector(`[data-ritual="${target}"]`);
+    if (chip) chip.click();
+    startPacerRun();
+  });
   el.btnDismissNudge.addEventListener('click', () => el.nudgeBanner.classList.add('hidden'));
-  el.btnFinishPacer.addEventListener('click', finishPacer);
 
+  // Pacer controls
+  document.querySelectorAll('[data-ritual]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('[data-ritual]').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.ritual = chip.dataset.ritual;
+      state.ritualDur = Number(chip.dataset.dur);
+      state.ritualKind = chip.dataset.kind;
+      el.pacerTimer.textContent = `${state.ritualDur}s`;
+    });
+  });
+  el.btnStartPacerRun.addEventListener('click', startPacerRun);
+  el.btnFinishPacer.addEventListener('click', finishPacerRun);
+
+  // Settings live sync
+  el.setSensitivity.addEventListener('change', async () => {
+    syncSettingsUi(await api.updateSettings({ sensitivity: el.setSensitivity.value }));
+  });
+  el.setBreathDelta.addEventListener('input', async () => {
+    el.lblBreathDelta.textContent = el.setBreathDelta.value;
+    await api.updateSettings({ driftBreathDeltaRpm: Number(el.setBreathDelta.value) });
+  });
+  el.setPulseDelta.addEventListener('input', async () => {
+    el.lblPulseDelta.textContent = el.setPulseDelta.value;
+    await api.updateSettings({ driftPulseDeltaBpm: Number(el.setPulseDelta.value) });
+  });
+  el.setFocusMin.addEventListener('input', async () => {
+    el.lblFocusMin.textContent = el.setFocusMin.value;
+    state.focusBlockMin = Number(el.setFocusMin.value);
+    await api.updateSettings({ focusBlockMinutes: state.focusBlockMin });
+  });
+  el.setEyeGuard.addEventListener('change', async () => {
+    await api.updateSettings({ eyeStrainEnabled: el.setEyeGuard.checked });
+  });
+  el.setMeetingSafe.addEventListener('change', async () => {
+    await api.updateSettings({ meetingSafe: el.setMeetingSafe.checked });
+  });
+
+  // Preview, Accessibility, Kill, Exports
   el.btnPrivacyView.addEventListener('click', async () => {
     state.privacyView = !state.privacyView;
     await api.setPreviewEnabled(!state.privacyView);
     el.privacyOverlay.classList.toggle('hidden', !state.privacyView);
     el.framingGuide.classList.toggle('hidden', state.privacyView);
     el.btnPrivacyView.setAttribute('aria-pressed', String(state.privacyView));
-    el.btnPrivacyView.textContent = state.privacyView ? '👁 Show Preview' : '👁 Hide Preview';
+    el.btnPrivacyView.textContent = state.privacyView ? '👁 Show' : '👁 Hide';
   });
-
   el.btnAudio.addEventListener('click', () => {
     state.audioEnabled = !state.audioEnabled;
     el.btnAudio.setAttribute('aria-pressed', String(state.audioEnabled));
     el.btnAudio.innerHTML = `${state.audioEnabled ? '🔊' : '🔇'} <span class="btn-label">${state.audioEnabled ? 'Audio On' : 'Audio Off'}</span>`;
   });
-
   el.btnMotion.addEventListener('click', () => {
     state.reducedMotion = !state.reducedMotion;
     document.body.classList.toggle('reduced-motion', state.reducedMotion);
     el.btnMotion.setAttribute('aria-pressed', String(state.reducedMotion));
   });
-
   el.btnTheme.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     el.btnTheme.innerHTML = `${next === 'dark' ? '🌙' : '☀️'} <span class="btn-label">${next === 'dark' ? 'Dark' : 'Light'}</span>`;
   });
 
-  document.querySelectorAll('[data-pattern]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('[data-pattern]').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      state.pattern = btn.dataset.pattern.split('-').map(Number);
-    });
-  });
-
-  el.btnExport.addEventListener('click', async () => {
-    const r = await api.exportSummary();
-    el.exportMsg.textContent = r.saved ? `Saved locally to ${r.filePath}` : 'Export cancelled.';
-  });
-
+  el.btnKill.addEventListener('click', stopAndShowSummary);
+  el.btnDismissError.addEventListener('click', () => el.errorBanner.classList.add('hidden'));
+  el.btnExportJsonLive.addEventListener('click', () => handleExport('json', el.settingsMsg));
+  el.btnExportCsvLive.addEventListener('click', () => handleExport('csv', el.settingsMsg));
+  el.btnExportJson.addEventListener('click', () => handleExport('json', el.exportMsg));
+  el.btnExportCsv.addEventListener('click', () => handleExport('csv', el.exportMsg));
   el.btnWipe.addEventListener('click', async () => {
     await api.wipeSession();
-    resetUiNumbers();
+    resetUi();
     el.chkConsent.checked = false;
     el.btnStart.disabled = true;
     showScreen('consent');
   });
 
-  // Keyboard accessibility shortcuts
   window.addEventListener('keydown', (evt) => {
     if (evt.key === 'Escape' && state.sessionActive) {
       stopAndShowSummary();
-    } else if ((evt.key === 'b' || evt.key === 'B') && state.screen === 'dashboard') {
-      openPacer();
+    } else if ((evt.key === 'b' || evt.key === 'B') && state.sessionActive) {
+      switchTab('pacer');
     }
   });
 }
