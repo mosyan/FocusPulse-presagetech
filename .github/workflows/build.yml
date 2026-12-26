@@ -1,0 +1,110 @@
+name: Build Cross-Platform Releases
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Unit Tests & Syntax Check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax check source files
+        run: |
+          node --check src/main/main.js
+          node --check src/main/spectraService.js
+          node --check src/main/baselineEngine.js
+          node --check src/renderer/i18n.js
+          node --check src/renderer/app.js
+
+      - name: Run unit tests
+        run: npm test
+
+  build:
+    name: Build (${{ matrix.label }})
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Linux x64 (AppImage + deb)
+            os: ubuntu-24.04
+            args: --linux --x64
+            artifact: focuspulse-linux-x64
+          - label: Windows x64 (NSIS + Portable)
+            os: windows-latest
+            args: --win --x64
+            artifact: focuspulse-windows-x64
+          - label: macOS Apple Silicon (dmg + zip)
+            os: macos-latest
+            args: --mac --arm64
+            artifact: focuspulse-macos-arm64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Package with electron-builder
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx --yes electron-builder@26.0.12 --config electron-builder.yml ${{ matrix.args }} --publish never
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.exe
+            dist/*.dmg
+            dist/*.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create GitHub Release and attach binaries
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/*/*.AppImage
+            artifacts/*/*.deb
+            artifacts/*/*.exe
+            artifacts/*/*.dmg
+            artifacts/*/*.zip

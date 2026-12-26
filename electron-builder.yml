@@ -1,0 +1,65 @@
+appId: com.mosyan.focuspulse
+productName: FocusPulse
+copyright: Copyright © 2026 Mochamad Syaiful Anwar
+
+directories:
+  output: dist
+  buildResources: assets
+
+files:
+  - src/**/*
+  - assets/**/*
+  - package.json
+  - LICENSE
+  - "!.env"
+  - "!.env.*"
+  - "!docs/**"
+  - "!tests/**"
+  - "!scripts/**"
+  - "!dist/**"
+  - "!*.md"
+
+asar: true
+asarUnpack:
+  - node_modules/@smartspectra/**
+  - node_modules/koffi/**
+
+linux:
+  target:
+    - AppImage
+    - deb
+  icon: assets/icons
+  category: Utility
+  maintainer: Mochamad Syaiful Anwar <cipooel_4321@yahoo.com>
+  synopsis: Calm Coding & Bio-Aware Studio powered by Presage SmartSpectra SDK
+  description: >-
+    Consent-first, zero-video-retention desktop wellbeing companion that turns
+    12+ real-time SmartSpectra signals into calm breathing pacing, eye-strain
+    protection, and meeting-safe break awareness.
+  artifactName: "${productName}-${version}-linux-${arch}.${ext}"
+
+win:
+  target:
+    - nsis
+    - portable
+  icon: assets/icon.ico
+  artifactName: "${productName}-${version}-win-${arch}.${ext}"
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: FocusPulse
+
+mac:
+  target:
+    - dmg
+    - zip
+  icon: assets/icon.png
+  category: public.app-category.healthcare-fitness
+  identity: null
+  extendInfo:
+    NSCameraUsageDescription: FocusPulse uses your camera locally for real-time breathing, pulse, HRV, and blink comfort pacing. Video is never recorded or saved.
+  artifactName: "${productName}-${version}-mac-${arch}.${ext}"
