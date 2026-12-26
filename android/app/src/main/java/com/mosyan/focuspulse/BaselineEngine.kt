@@ -4,6 +4,23 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+data class SessionEvent(
+    val timestampMs: Long,
+    val kind: String,
+    val message: String,
+)
+
+data class ResetDelta(
+    val kind: String,
+    val durationSec: Int,
+    val beforeBreath: Float?,
+    val afterBreath: Float?,
+    val breathChange: Float?,
+    val beforePulse: Float?,
+    val afterPulse: Float?,
+    val pulseChange: Float?,
+)
+
 data class AnalysisSnapshot(
     val calibrated: Boolean = false,
     val calibrationProgress: Float = 0f,
@@ -21,6 +38,7 @@ data class AnalysisSnapshot(
     val resetsTaken: Int = 0,
     val eyeRestsTaken: Int = 0,
     val durationSec: Int = 0,
+    val events: List<SessionEvent> = emptyList(),
 )
 
 class BaselineEngine {
@@ -31,10 +49,13 @@ class BaselineEngine {
         const val COOLDOWN_MS = 180_000L
     }
 
+    var sensitivity: String = "balanced"
     var breathThresholdRpm: Float = 2.5f
     var pulseThresholdBpm: Float = 8.0f
     var minBlinkRpm: Int = 7
+    var eyeStrainEnabled: Boolean = true
     var meetingSafe: Boolean = true
+    var focusBlockMinutes: Int = 25
 
     private var startedAtMs: Long = 0L
     private var lastNowMs: Long = 0L
@@ -56,6 +77,13 @@ class BaselineEngine {
     private var eyeRestsTaken: Int = 0
     private var comfortScore: Int = 100
     private var comfortState: String = "calibrating"
+    private val events = mutableListOf<SessionEvent>()
+
+    private var pacerActive = false
+    private var pacerKind = "breathing"
+    private var pacerStartedAtMs = 0L
+    private var pacerBeforeBreath: Float? = null
+    private var pacerBeforePulse: Float? = null
 
     fun reset() {
         startedAtMs = 0L
@@ -78,18 +106,59 @@ class BaselineEngine {
         eyeRestsTaken = 0
         comfortScore = 100
         comfortState = "calibrating"
+        events.clear()
+        pacerActive = false
+        pacerBeforeBreath = null
+        pacerBeforePulse = null
     }
 
     fun applyPreset(preset: String) {
+        sensitivity = preset
         when (preset) {
             "gentle" -> { breathThresholdRpm = 3.5f; pulseThresholdBpm = 11f; minBlinkRpm = 5 }
             "active" -> { breathThresholdRpm = 1.8f; pulseThresholdBpm = 5.5f; minBlinkRpm = 9 }
-            else -> { breathThresholdRpm = 2.5f; pulseThresholdBpm = 8f; minBlinkRpm = 7 }
+            else -> { sensitivity = "balanced"; breathThresholdRpm = 2.5f; pulseThresholdBpm = 8f; minBlinkRpm = 7 }
         }
     }
 
-    fun markResetCompleted(isEyeRest: Boolean) {
-        if (isEyeRest) eyeRestsTaken++ else resetsTaken++
+    fun recordEvent(nowMs: Long, kind: String, message: String) {
+        events.add(SessionEvent(nowMs, kind, message))
+        if (events.size > 60) events.removeAt(0)
+    }
+
+    fun startPacer(nowMs: Long, isEyeRest: Boolean) {
+        pacerActive = true
+        pacerKind = if (isEyeRest) "eye-rest" else "breathing"
+        pacerStartedAtMs = nowMs
+        pacerBeforeBreath = avg(winBreath)?.let { round1(it) }
+        pacerBeforePulse = avg(winPulse)?.let { round1(it) }
+    }
+
+    fun completePacer(nowMs: Long): ResetDelta? {
+        if (!pacerActive) return null
+        pacerActive = false
+        val afterB = avg(winBreath)?.let { round1(it) }
+        val afterP = avg(winPulse)?.let { round1(it) }
+        val bChange = if (pacerBeforeBreath != null && afterB != null) round1(afterB - pacerBeforeBreath!!) else null
+        val pChange = if (pacerBeforePulse != null && afterP != null) round1(afterP - pacerBeforePulse!!) else null
+        val dur = max(0L, (nowMs - pacerStartedAtMs) / 1000L).toInt()
+        if (pacerKind == "eye-rest") {
+            eyeRestsTaken++
+            recordEvent(nowMs, "eye-rest", "Completed 20-20-20 eye rest (${dur}s)")
+        } else {
+            resetsTaken++
+            recordEvent(nowMs, "reset", "Completed guided breathing reset (${dur}s)")
+        }
+        return ResetDelta(
+            kind = pacerKind,
+            durationSec = dur,
+            beforeBreath = pacerBeforeBreath,
+            afterBreath = afterB,
+            breathChange = bChange,
+            beforePulse = pacerBeforePulse,
+            afterPulse = afterP,
+            pulseChange = pChange,
+        )
     }
 
     fun ingest(
@@ -136,6 +205,7 @@ class BaselineEngine {
                 basePulse = avg(calPulse)
                 calibrated = true
                 comfortState = "settled"
+                recordEvent(nowMs, "baseline", "Personal baseline locked")
             }
             return AnalysisSnapshot(
                 calibrated = calibrated,
@@ -148,6 +218,7 @@ class BaselineEngine {
                 resetsTaken = resetsTaken,
                 eyeRestsTaken = eyeRestsTaken,
                 durationSec = (elapsedMs / 1000L).toInt(),
+                events = events.toList(),
             )
         }
 
@@ -167,7 +238,7 @@ class BaselineEngine {
         }
 
         driftStreak = if (strain >= 1f) driftStreak + 1 else max(0, driftStreak - 1)
-        lowBlinkStreak = if (elapsedMs >= 45_000L && blinkRate != null && blinkRate < minBlinkRpm) {
+        lowBlinkStreak = if (eyeStrainEnabled && elapsedMs >= 45_000L && blinkRate != null && blinkRate < minBlinkRpm) {
             lowBlinkStreak + 1
         } else {
             max(0, lowBlinkStreak - 1)
@@ -176,17 +247,19 @@ class BaselineEngine {
         var shouldNudge = false
         var nudgeKind = ""
         val cooldownReady = lastNudgeAtMs == null || nowMs - lastNudgeAtMs!! >= COOLDOWN_MS
-        if (cooldownReady && !(meetingSafe && talkingActive)) {
+        if (cooldownReady && !pacerActive && !(meetingSafe && talkingActive)) {
             if (driftStreak >= 4) {
                 shouldNudge = true
                 nudgeKind = "breathing"
                 driftStreak = 0
                 lastNudgeAtMs = nowMs
+                recordEvent(nowMs, "nudge", "Gentle breathing reset suggested")
             } else if (lowBlinkStreak >= 6) {
                 shouldNudge = true
                 nudgeKind = "eye-rest"
                 lowBlinkStreak = 0
                 lastNudgeAtMs = nowMs
+                recordEvent(nowMs, "eye-nudge", "20-20-20 eye rest suggested")
             }
         }
 
@@ -207,6 +280,7 @@ class BaselineEngine {
             resetsTaken = resetsTaken,
             eyeRestsTaken = eyeRestsTaken,
             durationSec = (elapsedMs / 1000L).toInt(),
+            events = events.toList(),
         )
     }
 
@@ -225,6 +299,7 @@ class BaselineEngine {
             resetsTaken = resetsTaken,
             eyeRestsTaken = eyeRestsTaken,
             durationSec = dur,
+            events = events.toList(),
         )
     }
 
