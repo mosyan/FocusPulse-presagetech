@@ -1,0 +1,23 @@
+# Dependencies & Build
+node_modules/
+dist/
+out/
+release/
+*.log
+
+# Environment & Secrets (NEVER commit!)
+.env
+.env.local
+.env.*.local
+
+# OS & IDE
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Temporary Media / Recordings
+*.webm
+*.mp4
+*.mkv
+recordings/
