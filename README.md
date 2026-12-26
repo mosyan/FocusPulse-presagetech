@@ -174,7 +174,8 @@ npm start
 ```
 
 > [!TIP]
-> **Verified on Legacy Hardware!** FocusPulse and `@smartspectra/node-sdk@3.5.0` were smoke-tested natively on an **Intel Core i3-3110M (Ivy Bridge, AVX / no-AVX2), 15 GiB RAM, Kali GNU/Linux Rolling** with `Lenovo EasyCamera` (`/dev/video1`) and `Iriun Webcam` (`/dev/video0`) — zero illegal-instruction crashes, live face & chest validation confirmed.
+> **Verified on Legacy Hardware & Phone Webcams!** FocusPulse and `@smartspectra/node-sdk@3.5.0` were verified natively on an **Intel Core i3-3110M (Ivy Bridge, AVX / no-AVX2), 15 GiB RAM, Kali GNU/Linux Rolling** with `Lenovo EasyCamera` (`/dev/video1`, native `YUYV`) and `Iriun Webcam` (`/dev/video0`, `YU12` phone camera).
+> Linux virtual cameras that only expose `YU12` (like Iriun Webcam) are **automatically bridged in-memory via `ffmpeg` → `useCustomInput()` (`yuyv422` at 640×360, ~31 fps)** — zero `sudo`, zero extra loopback setup, and zero disk writes.
 
 ---
 

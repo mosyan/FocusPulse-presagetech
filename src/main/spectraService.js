@@ -16,16 +16,82 @@
  */
 
 import { EventEmitter } from 'node:events';
+import { execFileSync, spawn } from 'node:child_process';
 import {
   SmartSpectraSDK,
   CameraSelection,
   ProcessingStatus,
+  PixelFormat,
   breathingMetrics,
   cardioMetrics,
   faceMetrics,
   edaMetrics,
   decodeMetrics,
 } from '@smartspectra/node-sdk';
+
+/**
+ * Probes Linux V4L2 camera formats to detect virtual cameras (such as Iriun
+ * Webcam exposing only YU12) that SmartSpectra's native V4L2 reader rejects.
+ * Returns { needsBridge, width, height, formats } or null if unavailable.
+ */
+function probeV4l2Camera(devicePath) {
+  if (process.platform !== 'linux' || !devicePath || !devicePath.startsWith('/dev/')) {
+    return null;
+  }
+  try {
+    const fmtListOut = execFileSync('v4l2-ctl', ['-d', devicePath, '--list-formats'], {
+      encoding: 'utf8',
+      timeout: 2000,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const formats = [];
+    for (const m of fmtListOut.matchAll(/'([A-Z0-9 ]{4})'/g)) {
+      const code = m[1].trim();
+      if (code && !formats.includes(code)) formats.push(code);
+    }
+    const nativeCompatible = formats.some((f) => f === 'MJPG' || f === 'MJPEG' || f === 'YUYV');
+
+    let width = 1280;
+    let height = 720;
+    try {
+      const curOut = execFileSync('v4l2-ctl', ['-d', devicePath, '--get-fmt-video'], {
+        encoding: 'utf8',
+        timeout: 2000,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      });
+      const wh = curOut.match(/Width\/Height\s*:\s*(\d+)\s*\/\s*(\d+)/);
+      if (wh) {
+        width = Number(wh[1]) || width;
+        height = Number(wh[2]) || height;
+      }
+    } catch {
+      // Keep default 1280x720 fallback
+    }
+
+    return {
+      needsBridge: formats.length > 0 && !nativeCompatible,
+      width,
+      height,
+      formats,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function chooseBridgeSize(srcWidth, srcHeight) {
+  const maxWidth = 640;
+  if (!srcWidth || !srcHeight) return { width: 640, height: 360 };
+  if (srcWidth <= maxWidth) {
+    return {
+      width: srcWidth & ~1 || 2,
+      height: srcHeight & ~1 || 2,
+    };
+  }
+  const width = maxWidth;
+  const height = Math.max(2, Math.round((srcHeight * maxWidth) / srcWidth) & ~1);
+  return { width, height };
+}
 
 const STATUS_NAMES = {
   [ProcessingStatus.kUninitialized]: 'uninitialized',
@@ -140,6 +206,8 @@ export class SpectraService extends EventEmitter {
     this._fpsWindowStart = Date.now();
     this._lastFps = 0;
     this._stopping = false;
+    this._bridgeProc = null;
+    this._inputMode = 'native';
   }
 
   hasApiKey() {
@@ -166,8 +234,97 @@ export class SpectraService extends EventEmitter {
       enableFace: this.enableFace,
       enableEda: this.enableEda,
       previewEnabled: this.previewEnabled,
+      inputMode: this._inputMode,
       fps: this._lastFps,
     };
+  }
+
+  _stopBridge() {
+    const proc = this._bridgeProc;
+    this._bridgeProc = null;
+    if (!proc) return;
+    try {
+      proc.stdout?.removeAllListeners();
+      proc.stderr?.removeAllListeners();
+      if (proc.exitCode === null && !proc.killed) {
+        proc.kill('SIGTERM');
+      }
+    } catch {
+      // Already exited
+    }
+  }
+
+  _startFfmpegBridge(sdk, devicePath, targetWidth, targetHeight) {
+    const frameBytes = targetWidth * targetHeight * 2; // yuyv422: 2 bytes/px
+    const stride = targetWidth * 2;
+    const args = [
+      '-loglevel', 'error',
+      '-fflags', 'nobuffer',
+      '-flags', 'low_delay',
+      '-f', 'v4l2',
+      '-i', devicePath,
+      '-vf', `scale=${targetWidth}:${targetHeight}`,
+      '-pix_fmt', 'yuyv422',
+      '-f', 'rawvideo',
+      'pipe:1',
+    ];
+
+    const proc = spawn('ffmpeg', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    this._bridgeProc = proc;
+
+    let stderrBuf = '';
+    let carry = Buffer.alloc(0);
+    let lastTsUs = 0;
+    let frameCount = 0;
+
+    proc.stderr.on('data', (chunk) => {
+      if (stderrBuf.length < 1024) stderrBuf += chunk.toString('utf8');
+    });
+
+    proc.stdout.on('data', (chunk) => {
+      if (!this.running || this.sdk !== sdk || this._stopping) return;
+      carry = carry.length === 0 ? chunk : Buffer.concat([carry, chunk]);
+
+      while (carry.length >= frameBytes) {
+        const frame = carry.subarray(0, frameBytes);
+        carry = carry.length === frameBytes ? Buffer.alloc(0) : carry.subarray(frameBytes);
+
+        const nowUs = Number(process.hrtime.bigint() / 1000n);
+        lastTsUs = nowUs > lastTsUs ? nowUs : lastTsUs + 1;
+        try {
+          sdk.sendFrame(frame, targetWidth, targetHeight, stride, PixelFormat.kYUYV, lastTsUs);
+          frameCount += 1;
+        } catch (err) {
+          if (!this._stopping) {
+            this.emit('error', { code: 7, message: err.message, retryable: true });
+          }
+          break;
+        }
+      }
+    });
+
+    proc.on('error', (err) => {
+      if (this._stopping) return;
+      this.emit('error', {
+        code: 7,
+        message:
+          err.code === 'ENOENT'
+            ? 'ffmpeg is required to bridge YU12 virtual cameras (like Iriun Webcam).'
+            : `Camera bridge error: ${err.message}`,
+        retryable: false,
+      });
+    });
+
+    proc.on('close', (code) => {
+      if (this._bridgeProc === proc) this._bridgeProc = null;
+      if (this._stopping || !this.running) return;
+      const detail = stderrBuf.trim();
+      const msg =
+        frameCount === 0
+          ? `Camera bridge exited before receiving frames from ${devicePath}${detail ? `: ${detail}` : ' (is Iriun Webcam streaming?)'}`
+          : `Camera bridge stopped unexpectedly (code ${code})${detail ? `: ${detail}` : ''}`;
+      this.emit('error', { code: 7, message: msg, retryable: true });
+    });
   }
 
   setPreviewEnabled(enabled) {
@@ -313,30 +470,72 @@ export class SpectraService extends EventEmitter {
     });
 
     const cameras = this.listCameras();
-    if (cameraId) {
-      sdk.useCamera(CameraSelection.byId(cameraId), { width: 640, height: 480 });
-    } else if (cameras.length > 0) {
-      sdk.useCamera(CameraSelection.byId(cameras[0].id), { width: 640, height: 480 });
+    const resolvedId = cameraId || cameras[0]?.id || null;
+    const probe = resolvedId ? probeV4l2Camera(resolvedId) : null;
+
+    if (probe?.needsBridge) {
+      const { width, height } = chooseBridgeSize(probe.width, probe.height);
+      console.log(
+        `[SpectraService] ${resolvedId} advertises [${probe.formats.join(', ')}] (no MJPEG/YUYV); bridging via ffmpeg -> useCustomInput (${width}x${height} yuyv422)`
+      );
+      this._inputMode = 'ffmpeg-bridge';
+      sdk.useCustomInput();
+      this.running = true;
+      sdk.start();
+      this._startFfmpegBridge(sdk, resolvedId, width, height);
+      return this.getStatus();
+    }
+
+    this._inputMode = 'native';
+    if (resolvedId) {
+      sdk.useCamera(CameraSelection.byId(resolvedId), { width: 640, height: 480 });
     } else {
       sdk.useCamera(CameraSelection.default, { width: 640, height: 480 });
     }
 
     this.running = true;
-    sdk.start();
+    try {
+      sdk.start();
+    } catch (err) {
+      // Fallback if v4l2-ctl wasn't available to pre-detect YU12/non-YUYV virtual cameras
+      const isInputError = /input is unavailable/i.test(String(err?.message || ''));
+      if (isInputError && process.platform === 'linux' && resolvedId?.startsWith('/dev/')) {
+        const { width, height } = chooseBridgeSize(probe?.width || 1280, probe?.height || 720);
+        console.warn(
+          `[SpectraService] Native camera start failed for ${resolvedId}; retrying with ffmpeg bridge (${width}x${height} yuyv422)`
+        );
+        this._inputMode = 'ffmpeg-bridge';
+        sdk.useCustomInput();
+        sdk.start();
+        this._startFfmpegBridge(sdk, resolvedId, width, height);
+        return this.getStatus();
+      }
+      this.running = false;
+      this.sdk = null;
+      try {
+        await sdk.destroy();
+      } catch {
+        // Ignore teardown error
+      }
+      throw err;
+    }
     return this.getStatus();
   }
 
   async stop() {
+    this._stopping = true;
+    this.running = false;
+    this._stopBridge();
+
     if (!this.sdk) {
-      this.running = false;
+      this._inputMode = 'native';
       this.status = ProcessingStatus.kIdle;
+      this._stopping = false;
       return;
     }
 
     const sdk = this.sdk;
     this.sdk = null;
-    this.running = false;
-    this._stopping = true;
 
     try {
       await sdk.stopAsync();
@@ -348,6 +547,7 @@ export class SpectraService extends EventEmitter {
     } catch {
       // Already destroyed
     }
+    this._inputMode = 'native';
     this.status = ProcessingStatus.kIdle;
     this._stopping = false;
   }
