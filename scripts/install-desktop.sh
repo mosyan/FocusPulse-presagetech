@@ -29,6 +29,24 @@ Keywords=focus;breathing;wellbeing;smartspectra;ergonomics;
 EOF
 
 chmod +x "${APP_MENU_DIR}/focuspulse.desktop"
+
+if [ -x "${APP_DIR}/native/build/focuspulse-native" ]; then
+  cat > "${APP_MENU_DIR}/focuspulse-native.desktop" <<EOF
+[Desktop Entry]
+Name=FocusPulse Native
+GenericName=Bio-Aware Focus & Breathing Studio (C++ / Qt6)
+Comment=100% Native C++20 + Qt6 FocusPulse Studio powered by SmartSpectra C API
+Exec=${APP_DIR}/native/build/focuspulse-native
+Icon=focuspulse
+Terminal=false
+Type=Application
+Categories=Utility;Health;Accessibility;
+StartupWMClass=FocusPulse
+Keywords=focus;breathing;wellbeing;smartspectra;native;qt6;
+EOF
+  chmod +x "${APP_MENU_DIR}/focuspulse-native.desktop"
+fi
+
 update-desktop-database "${APP_MENU_DIR}" 2>/dev/null || true
 gtk-update-icon-cache -f -t "${ICON_ROOT}" 2>/dev/null || true
 echo "FocusPulse desktop menu entry and icons installed!"

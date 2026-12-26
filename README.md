@@ -187,6 +187,17 @@ Every push to `main` (and every `v*` tag release) runs unit tests and builds nat
 - **Windows (`x64`)**: NSIS installer + portable `.exe`
 - **macOS (`arm64` Apple Silicon)**: `.dmg` + `.zip`
 
+### Full Native C++20 + Qt 6 Build (Zero Electron — 372 KB Binary!)
+
+Prefer zero Electron / Chromium? FocusPulse also ships a **100% native C++20 + Qt 6** edition inside [`native/`](./native/) that `dlopen()`s **`libsmartspectra_capi.so`** directly with a zero-dependency protobuf wire decoder, native `QPainter` waveforms/breathing orb, `EN`/`ID` switcher, and built-in `ffmpeg` Iriun Webcam bridge:
+
+```bash
+cd native
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j4
+./build/focuspulse-native
+```
+
 > [!NOTE]
 > Packaged binaries intentionally exclude `.env`. Users add their own `PRESAGE_API_KEY` locally via environment variables or `.env` next to the app.
 
