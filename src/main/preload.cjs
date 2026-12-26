@@ -15,14 +15,16 @@ function subscribe(channel, callback) {
 
 contextBridge.exposeInMainWorld('focusPulse', {
   getStatus: () => ipcRenderer.invoke('focuspulse:getStatus'),
+  getSettings: () => ipcRenderer.invoke('focuspulse:getSettings'),
+  updateSettings: (partial) => ipcRenderer.invoke('focuspulse:updateSettings', partial),
   startSession: (options) => ipcRenderer.invoke('focuspulse:startSession', options),
   stopSession: () => ipcRenderer.invoke('focuspulse:stopSession'),
   wipeSession: () => ipcRenderer.invoke('focuspulse:wipeSession'),
   setPreviewEnabled: (enabled) => ipcRenderer.invoke('focuspulse:setPreviewEnabled', enabled),
-  startPacer: () => ipcRenderer.invoke('focuspulse:startPacer'),
+  startPacer: (kind) => ipcRenderer.invoke('focuspulse:startPacer', kind),
   completePacer: () => ipcRenderer.invoke('focuspulse:completePacer'),
   getSummary: () => ipcRenderer.invoke('focuspulse:getSummary'),
-  exportSummary: () => ipcRenderer.invoke('focuspulse:exportSummary'),
+  exportSummary: (format) => ipcRenderer.invoke('focuspulse:exportSummary', format),
 
   onMetrics: (cb) => subscribe('focuspulse:metrics', cb),
   onValidation: (cb) => subscribe('focuspulse:validation', cb),

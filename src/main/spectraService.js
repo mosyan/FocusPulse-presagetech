@@ -1,12 +1,18 @@
 /**
- * FocusPulse — SmartSpectra SDK Service (Main Process Only)
+ * FocusPulse — Multi-Modal SmartSpectra SDK Service (Main Process Only)
  *
- * Security & Privacy guarantees:
- *  - PRESAGE_API_KEY stays strictly inside the Electron main process.
- *  - Camera capture NEVER starts without explicit consentAccepted === true.
+ * Extracts all authorized real-time signals from @smartspectra/node-sdk 3.5.0:
+ *  - Breathing: rate (rpm), confidence, upperTrace (chest wave), lowerTrace (abdomen wave)
+ *  - Cardio: pulseRate (bpm), confidence, arterialPressureTrace (PPG-like wave),
+ *            HRV suite (rmssd, sdnn, meanNn, baevsky)
+ *  - Face (optional bundle): blinking, talking, expression confidence scores
+ *  - EDA Proxy (optional bundle, warms up after ~35s): eda.trace
+ *
+ * Security & Privacy:
+ *  - PRESAGE_API_KEY never leaves the main process.
+ *  - Consent checkbox must be explicitly true before camera opens.
  *  - SmartSpectra SDK telemetry defaults to FALSE (explicit opt-in only).
- *  - Zero video recording or disk writes; videoOutput frames are forwarded
- *    only to the local renderer canvas when previewEnabled === true.
+ *  - Zero video recording or disk writes; preview frames dropped if Privacy View ON.
  */
 
 import { EventEmitter } from 'node:events';
@@ -16,6 +22,8 @@ import {
   ProcessingStatus,
   breathingMetrics,
   cardioMetrics,
+  faceMetrics,
+  edaMetrics,
   decodeMetrics,
 } from '@smartspectra/node-sdk';
 
@@ -28,27 +36,92 @@ const STATUS_NAMES = {
   [ProcessingStatus.kError]: 'error',
 };
 
+const EXPRESSION_NAMES = {
+  1: 'Angry',
+  2: 'Contempt',
+  3: 'Disgust',
+  4: 'Fear',
+  5: 'Happy',
+  6: 'Neutral',
+  7: 'Sad',
+  8: 'Surprise',
+};
+
 function latestMeasurement(list) {
   if (!Array.isArray(list) || list.length === 0) return null;
   for (let i = list.length - 1; i >= 0; i--) {
     const item = list[i];
+    if (!item || typeof item.value !== 'number' || !Number.isFinite(item.value)) continue;
+    return {
+      value: item.value,
+      stable: Boolean(item.stable),
+      confidence: typeof item.confidence === 'number' ? item.confidence : null,
+    };
+  }
+  return null;
+}
+
+function latestHrv(list) {
+  if (!Array.isArray(list) || list.length === 0) return null;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const item = list[i];
     if (!item) continue;
-    if (typeof item.value === 'number' && Number.isFinite(item.value) && item.value > 0) {
+    if (
+      typeof item.rmssd === 'number' ||
+      typeof item.sdnn === 'number' ||
+      typeof item.meanNn === 'number' ||
+      typeof item.baevsky === 'number'
+    ) {
       return {
-        value: item.value,
+        rmssd: typeof item.rmssd === 'number' && Number.isFinite(item.rmssd) ? Number(item.rmssd.toFixed(1)) : null,
+        sdnn: typeof item.sdnn === 'number' && Number.isFinite(item.sdnn) ? Number(item.sdnn.toFixed(1)) : null,
+        meanNn: typeof item.meanNn === 'number' && Number.isFinite(item.meanNn) ? Number(item.meanNn.toFixed(1)) : null,
+        baevsky: typeof item.baevsky === 'number' && Number.isFinite(item.baevsky) ? Number(item.baevsky.toFixed(1)) : null,
+        confidence: typeof item.confidence === 'number' ? Math.round(item.confidence) : null,
         stable: Boolean(item.stable),
-        confidence: typeof item.confidence === 'number' ? item.confidence : null,
-      };
-    }
-    if (typeof item.rmssd === 'number' && Number.isFinite(item.rmssd) && item.rmssd > 0) {
-      return {
-        value: item.rmssd,
-        stable: Boolean(item.stable),
-        confidence: typeof item.confidence === 'number' ? item.confidence : null,
       };
     }
   }
   return null;
+}
+
+function latestDetection(list) {
+  if (!Array.isArray(list) || list.length === 0) return null;
+  const item = list[list.length - 1];
+  if (!item || typeof item.detected !== 'boolean') return null;
+  return { detected: item.detected, stable: Boolean(item.stable) };
+}
+
+function latestExpressions(list) {
+  if (!Array.isArray(list) || list.length === 0) return null;
+  const item = list[list.length - 1];
+  if (!item || !Array.isArray(item.scores)) return null;
+  const scores = item.scores
+    .map((s) => ({
+      label: EXPRESSION_NAMES[s.type] || null,
+      confidence: typeof s.confidence === 'number' ? Number(s.confidence.toFixed(1)) : 0,
+    }))
+    .filter((s) => s.label !== null)
+    .sort((a, b) => b.confidence - a.confidence);
+  return scores.length ? { stable: Boolean(item.stable), scores } : null;
+}
+
+function extractTraceSlice(list, maxPoints = 24) {
+  if (!Array.isArray(list) || list.length === 0) return [];
+  const start = Math.max(0, list.length - maxPoints);
+  const out = [];
+  for (let i = start; i < list.length; i++) {
+    const v = list[i]?.value;
+    if (typeof v === 'number' && Number.isFinite(v)) out.push(Number(v.toFixed(3)));
+  }
+  return out;
+}
+
+function computeEnergy(values) {
+  if (!values.length) return 0;
+  let sum = 0;
+  for (const v of values) sum += Math.abs(v);
+  return sum / values.length;
 }
 
 export class SpectraService extends EventEmitter {
@@ -59,8 +132,13 @@ export class SpectraService extends EventEmitter {
     this.running = false;
     this.status = ProcessingStatus.kIdle;
     this.enableTelemetry = false;
+    this.enableFace = true;
+    this.enableEda = true;
     this.previewEnabled = true;
     this._lastFrameSentAt = 0;
+    this._frameCounter = 0;
+    this._fpsWindowStart = Date.now();
+    this._lastFps = 0;
     this._stopping = false;
   }
 
@@ -85,7 +163,10 @@ export class SpectraService extends EventEmitter {
       running: this.running,
       processingStatus: STATUS_NAMES[this.status] || 'idle',
       enableTelemetry: this.enableTelemetry,
+      enableFace: this.enableFace,
+      enableEda: this.enableEda,
       previewEnabled: this.previewEnabled,
+      fps: this._lastFps,
     };
   }
 
@@ -93,7 +174,13 @@ export class SpectraService extends EventEmitter {
     this.previewEnabled = Boolean(enabled);
   }
 
-  async start({ cameraId = null, enableTelemetry = false, consentAccepted = false } = {}) {
+  async start({
+    cameraId = null,
+    enableTelemetry = false,
+    enableFace = true,
+    enableEda = true,
+    consentAccepted = false,
+  } = {}) {
     if (!consentAccepted) {
       throw new Error('Explicit camera consent is required before starting a session.');
     }
@@ -105,11 +192,20 @@ export class SpectraService extends EventEmitter {
     }
 
     this.enableTelemetry = Boolean(enableTelemetry);
+    this.enableFace = Boolean(enableFace);
+    this.enableEda = Boolean(enableEda);
     this._stopping = false;
+    this._frameCounter = 0;
+    this._fpsWindowStart = Date.now();
+    this._lastFps = 0;
+
+    const requestedMetrics = [...breathingMetrics, ...cardioMetrics];
+    if (this.enableFace) requestedMetrics.push(...faceMetrics);
+    if (this.enableEda) requestedMetrics.push(...edaMetrics);
 
     const sdk = new SmartSpectraSDK({
       apiKey: this.apiKey,
-      requestedMetrics: [...breathingMetrics, ...cardioMetrics],
+      requestedMetrics,
       enableTelemetry: this.enableTelemetry,
     });
     this.sdk = sdk;
@@ -127,44 +223,79 @@ export class SpectraService extends EventEmitter {
         code,
         timestampUs: Number(timestampUs),
         hint: hint || '',
+        fps: this._lastFps,
       });
     });
 
     sdk.on('metrics', (buf, timestampUs) => {
       try {
         const decoded = decodeMetrics(buf);
-        const pulse = latestMeasurement(decoded?.cardio?.pulseRate) || latestMeasurement(decoded?.pulse?.rate);
+        const pulse = latestMeasurement(decoded?.cardio?.pulseRate);
         const breath = latestMeasurement(decoded?.breathing?.rate);
-        const hrvRaw =
-          latestMeasurement(decoded?.cardio?.hrv) ||
-          latestMeasurement(decoded?.cardio?.heartRateVariability) ||
-          null;
+        const hrv = latestHrv(decoded?.cardio?.hrv);
+        const prq = latestMeasurement(decoded?.cardio?.pulseRespirationQuotient);
+        const eda = latestMeasurement(decoded?.eda?.trace);
+
+        const chestWave = extractTraceSlice(decoded?.breathing?.upperTrace, 24);
+        const abdomenWave = extractTraceSlice(decoded?.breathing?.lowerTrace, 24);
+        const pulseWave = extractTraceSlice(decoded?.cardio?.arterialPressureTrace, 28);
+        const edaWave = extractTraceSlice(decoded?.eda?.trace, 24);
+
+        // Chest vs Abdomen balance (0% = upper chest, 100% = abdominal)
+        const chestE = computeEnergy(chestWave);
+        const abdE = computeEnergy(abdomenWave);
+        const abdomenRatio = chestE + abdE > 0.0001 ? Math.round((abdE / (chestE + abdE)) * 100) : null;
+
+        const blink = latestDetection(decoded?.face?.blinking);
+        const talking = latestDetection(decoded?.face?.talking);
+        const expressions = latestExpressions(decoded?.face?.expression);
 
         const sample = {
           timestamp: Date.now(),
           sdkTimestampUs: Number(timestampUs),
-          pulseBpm: pulse ? Number(pulse.value.toFixed(1)) : null,
+          fps: this._lastFps,
+          // Vitals
+          pulseBpm: pulse && pulse.value > 0 ? Number(pulse.value.toFixed(1)) : null,
           pulseConfidence: pulse?.confidence ?? null,
           pulseStable: pulse?.stable ?? false,
-          breathingRpm: breath ? Number(breath.value.toFixed(1)) : null,
+          breathingRpm: breath && breath.value > 0 ? Number(breath.value.toFixed(1)) : null,
           breathConfidence: breath?.confidence ?? null,
           breathStable: breath?.stable ?? false,
-          hrvMs: hrvRaw ? Number(hrvRaw.value.toFixed(1)) : null,
+          // HRV suite
+          hrvMs: hrv?.rmssd ?? null,
+          hrv,
+          prq: prq && prq.value > 0 ? Number(prq.value.toFixed(2)) : null,
+          // Waveforms
+          chestWave,
+          abdomenWave,
+          abdomenRatio,
+          pulseWave,
+          // Face cues
+          blinkingDetected: blink?.detected ?? null,
+          talkingDetected: talking?.detected ?? null,
+          expressions,
+          // EDA proxy
+          edaValue: eda ? Number(eda.value.toFixed(3)) : null,
+          edaWave,
         };
 
-        if (sample.pulseBpm !== null || sample.breathingRpm !== null || sample.hrvMs !== null) {
-          this.emit('metrics', sample);
-        }
+        this.emit('metrics', sample);
       } catch (err) {
         console.warn('[SpectraService] Failed to decode metrics:', err.message);
       }
     });
 
     sdk.on('videoOutput', (buf, width, height, stride, pixelFormat) => {
-      if (!this.previewEnabled || !this.running) return;
       const now = Date.now();
-      // Throttle preview frames to ~10 fps to keep Ivy Bridge CPU responsive
-      if (now - this._lastFrameSentAt < 100) return;
+      this._frameCounter += 1;
+      if (now - this._fpsWindowStart >= 1000) {
+        this._lastFps = Math.round((this._frameCounter * 1000) / (now - this._fpsWindowStart));
+        this._frameCounter = 0;
+        this._fpsWindowStart = now;
+      }
+
+      if (!this.previewEnabled || !this.running) return;
+      if (now - this._lastFrameSentAt < 90) return;
       this._lastFrameSentAt = now;
 
       this.emit('frame', {
@@ -177,7 +308,6 @@ export class SpectraService extends EventEmitter {
     });
 
     sdk.on('error', (code, message, retryable) => {
-      // Suppress transient kInvalidState emitted when stopping during kStarting
       if (this._stopping && code === 1) return;
       this.emit('error', { code, message, retryable: Boolean(retryable) });
     });
