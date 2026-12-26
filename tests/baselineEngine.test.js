@@ -36,7 +36,6 @@ describe('BaselineEngine', () => {
     engine.ingest({ timestamp: 3000, pulseBpm: 70, breathingRpm: 13 });
     engine.ingest({ timestamp: 6000, pulseBpm: 70, breathingRpm: 13 });
 
-    // First elevated samples flush the rolling window
     let nudged = false;
     let reason = null;
     for (let i = 1; i <= 6; i++) {
@@ -55,6 +54,57 @@ describe('BaselineEngine', () => {
     assert.match(reason, /session baseline/i);
   });
 
+  it('suppresses nudges while talking when meetingSafe is enabled', () => {
+    const engine = new BaselineEngine({
+      calibrationSeconds: 1,
+      minCalibrationSamples: 2,
+      windowSize: 2,
+      sustainedDriftCount: 2,
+      meetingSafe: true,
+    });
+
+    engine.ingest({ timestamp: 0, pulseBpm: 70, breathingRpm: 13 });
+    engine.ingest({ timestamp: 2000, pulseBpm: 70, breathingRpm: 13 });
+
+    let anyNudge = false;
+    for (let i = 1; i <= 6; i++) {
+      const out = engine.ingest({
+        timestamp: 2000 + i * 2000,
+        pulseBpm: 90,
+        breathingRpm: 20,
+        talkingDetected: true,
+      });
+      if (out.shouldNudge) anyNudge = true;
+      assert.equal(out.suppressedByMeeting, true);
+    }
+    assert.equal(anyNudge, false);
+  });
+
+  it('tracks rising-edge blink rate and eye-rest counts accurately', () => {
+    const engine = new BaselineEngine({ calibrationSeconds: 1, minCalibrationSamples: 1 });
+    engine.ingest({ timestamp: 0, pulseBpm: 72, breathingRpm: 14 });
+    engine.recordFaceEvent({ blinking: true, timestamp: 1000 });
+    engine.recordFaceEvent({ blinking: true, timestamp: 1200 }); // same blink, must not double-count
+    engine.recordFaceEvent({ blinking: false, timestamp: 1400 });
+    engine.recordFaceEvent({ blinking: true, timestamp: 5000 });
+    assert.equal(engine.totalBlinks, 2);
+
+    engine.startResetPacer(6000, 'eye-rest');
+    engine.completeResetPacer(26_000);
+    assert.equal(engine.eyeRestsTaken, 1);
+  });
+
+  it('updates sensitivity presets live without wiping calibration', () => {
+    const engine = new BaselineEngine({ calibrationSeconds: 1, minCalibrationSamples: 1 });
+    engine.ingest({ timestamp: 0, pulseBpm: 72, breathingRpm: 14 });
+    engine.ingest({ timestamp: 2000, pulseBpm: 72, breathingRpm: 14 });
+    const cfg = engine.updateSettings({ sensitivity: 'active', focusBlockMinutes: 45 });
+    assert.equal(engine.calibrated, true);
+    assert.equal(cfg.sensitivity, 'active');
+    assert.equal(cfg.driftBreathDeltaRpm, 1.8);
+    assert.equal(cfg.focusBlockMinutes, 45);
+  });
+
   it('tracks Before vs After breathing pacer reset deltas accurately', () => {
     const engine = new BaselineEngine({
       calibrationSeconds: 1,
@@ -65,9 +115,7 @@ describe('BaselineEngine', () => {
     engine.ingest({ timestamp: 0, pulseBpm: 84, breathingRpm: 19 });
     engine.ingest({ timestamp: 2000, pulseBpm: 84, breathingRpm: 19 });
 
-    engine.startResetPacer(3000);
-
-    // Simulate calming breaths during reset pacer
+    engine.startResetPacer(3000, 'breathing');
     engine.ingest({ timestamp: 20_000, pulseBpm: 76, breathingRpm: 13 });
     engine.ingest({ timestamp: 40_000, pulseBpm: 74, breathingRpm: 12 });
     engine.ingest({ timestamp: 60_000, pulseBpm: 72, breathingRpm: 11 });
@@ -83,11 +131,13 @@ describe('BaselineEngine', () => {
     const engine = new BaselineEngine({ calibrationSeconds: 1, minCalibrationSamples: 1 });
     engine.ingest({ timestamp: 0, pulseBpm: 75, breathingRpm: 15 });
     engine.ingest({ timestamp: 2000, pulseBpm: 75, breathingRpm: 15 });
+    engine.recordFaceEvent({ blinking: true, timestamp: 2500 });
     assert.equal(engine.calibrated, true);
 
     engine.reset();
     assert.equal(engine.calibrated, false);
     assert.equal(engine.baselinePulse, null);
+    assert.equal(engine.totalBlinks, 0);
     assert.equal(engine.getSummary().samplesRecorded, 0);
   });
 });
