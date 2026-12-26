@@ -131,6 +131,7 @@ function registerIpc() {
 }
 
 function createWindow() {
+  const iconPath = path.join(__dirname, '..', '..', 'assets', 'icon.png');
   mainWindow = new BrowserWindow({
     width: 1260,
     height: 820,
@@ -138,6 +139,7 @@ function createWindow() {
     minHeight: 680,
     backgroundColor: '#070b11',
     title: 'FocusPulse — Calm Coding & Bio-Aware Studio',
+    icon: iconPath,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
