@@ -5,6 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:;" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FocusPulse — Calm Coding &amp; Bio-Aware Studio</title>
+  <link rel="icon" type="image/svg+xml" href="./focuspulse.svg" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -12,12 +13,12 @@
     <!-- Persistent Top Bar -->
     <header class="topbar" role="banner">
       <div class="brand">
-        <span class="brand-dot" aria-hidden="true"></span>
+        <img src="./focuspulse.svg" alt="FocusPulse" class="brand-icon" width="32" height="32" />
         <div>
           <span class="brand-name">FocusPulse</span>
           <span class="badge-subtle" id="sdkBadge">SmartSpectra SDK</span>
         </div>
-        <span class="talking-pill hidden" id="talkingPill" title="Meeting-safe: nudges paused while speaking">
+        <span class="talking-pill hidden" id="talkingPill" data-i18n="talkingPaused" title="Meeting-safe: nudges paused while speaking">
           🎙 Speaking · nudges paused
         </span>
       </div>
@@ -26,39 +27,43 @@
         <span class="focus-timer-pill hidden" id="focusTimerPill" title="Current focus block countdown">
           ⏱ <strong id="focusTimerText">25:00</strong>
         </span>
+        <div class="lang-switch" role="group" aria-label="Language switcher" id="langSwitch">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="id">ID</button>
+        </div>
         <button type="button" class="icon-btn" id="btnAudio" aria-pressed="false" title="Toggle gentle Web Audio cues">
           🔇 <span class="btn-label">Audio Off</span>
         </button>
         <button type="button" class="icon-btn" id="btnMotion" aria-pressed="false" title="Toggle reduced motion">
-          ✨ <span class="btn-label">Motion</span>
+          ✨ <span class="btn-label" data-i18n="motion">Motion</span>
         </button>
         <button type="button" class="icon-btn" id="btnTheme" title="Toggle dark/light theme">
           🌙 <span class="btn-label">Dark</span>
         </button>
-        <button type="button" class="btn-kill hidden" id="btnKill" title="Emergency stop camera and clear memory (Esc)">
+        <button type="button" class="btn-kill hidden" id="btnKill" data-i18n="stopAndClear" title="Emergency stop camera and clear memory (Esc)">
           ■ Stop &amp; Clear
         </button>
       </div>
     </header>
 
     <!-- Non-medical notice -->
-    <div class="disclaimer-bar" role="note">
+    <div class="disclaimer-bar" role="note" data-i18n="disclaimer">
       Everyday wellbeing, eye-comfort &amp; breathing pacing only — not a medical device, diagnosis, or treatment.
     </div>
 
     <!-- Error Banner -->
     <div class="alert-banner hidden" id="errorBanner" role="alert">
       <span id="errorText"></span>
-      <button type="button" class="link-btn" id="btnDismissError">Dismiss</button>
+      <button type="button" class="link-btn" id="btnDismissError" data-i18n="dismiss">Dismiss</button>
     </div>
 
     <!-- SCREEN 1: Consent & Privacy Gate -->
     <main id="screenConsent" class="screen active" aria-labelledby="consentTitle">
       <section class="consent-layout">
         <div class="consent-card">
-          <p class="eyebrow">PRESAGE SMARTSPECTRA · OPT-IN STUDIO</p>
-          <h1 id="consentTitle">Your calm, bio-aware coding companion</h1>
-          <p class="subtitle">
+          <p class="eyebrow" data-i18n="consentEyebrow">PRESAGE SMARTSPECTRA · OPT-IN STUDIO</p>
+          <h1 id="consentTitle" data-i18n="consentTitle">Your calm, bio-aware coding companion</h1>
+          <p class="subtitle" data-i18n-html="consentSubtitle">
             FocusPulse senses real-time breathing, pulse, HRV, and blink cues from your webcam to spot rising
             tension relative to your <strong>own</strong> baseline — without wearables, cloud video uploads, or invasive alarms.
           </p>
@@ -67,86 +72,86 @@
             <div class="privacy-item">
               <div class="privacy-icon" aria-hidden="true">🎥</div>
               <div>
-                <strong>On-device video only</strong>
-                <p>Frames are never recorded, saved to disk, or sent to any AI/LLM service.</p>
+                <strong data-i18n="privVideoTitle">On-device video only</strong>
+                <p data-i18n="privVideoDesc">Frames are never recorded, saved to disk, or sent to any AI/LLM service.</p>
               </div>
             </div>
             <div class="privacy-item">
               <div class="privacy-icon" aria-hidden="true">🧠</div>
               <div>
-                <strong>RAM-only session state</strong>
-                <p>Derived metrics stay in memory and wipe instantly on Stop &amp; Clear (<kbd>Esc</kbd>).</p>
+                <strong data-i18n="privRamTitle">RAM-only session state</strong>
+                <p data-i18n-html="privRamDesc">Derived metrics stay in memory and wipe instantly on Stop &amp; Clear (<kbd>Esc</kbd>).</p>
               </div>
             </div>
             <div class="privacy-item">
               <div class="privacy-icon" aria-hidden="true">👁</div>
               <div>
-                <strong>Smart Eye &amp; Call Guards</strong>
-                <p>Low-blink 20-20-20 reminders auto-pause when you're speaking in a meeting.</p>
+                <strong data-i18n="privEyeTitle">Smart Eye &amp; Call Guards</strong>
+                <p data-i18n="privEyeDesc">Low-blink 20-20-20 reminders auto-pause when you're speaking in a meeting.</p>
               </div>
             </div>
             <div class="privacy-item">
               <div class="privacy-icon" aria-hidden="true">🫁</div>
               <div>
-                <strong>Adaptive Breathing Pacer</strong>
-                <p>4-4-6, 4-7-8 &amp; Box breathing rituals with live Before vs. After deltas.</p>
+                <strong data-i18n="privPacerTitle">Adaptive Breathing Pacer</strong>
+                <p data-i18n="privPacerDesc">4-4-6, 4-7-8 &amp; Box breathing rituals with live Before vs. After deltas.</p>
               </div>
             </div>
           </div>
 
           <label class="consent-check" for="chkConsent">
             <input type="checkbox" id="chkConsent" />
-            <span>
+            <span data-i18n="consentCheckbox">
               I explicitly consent to live camera processing for everyday wellbeing and pacing awareness,
               and understand I can stop and clear session data at any time.
             </span>
           </label>
 
           <div class="consent-actions">
-            <button type="button" class="btn-primary" id="btnStart" disabled>
+            <button type="button" class="btn-primary" id="btnStart" disabled data-i18n="startSession">
               Start Focus Session
             </button>
-            <span class="api-status" id="apiKeyStatus">Checking SDK status…</span>
+            <span class="api-status" id="apiKeyStatus" data-i18n="checkingSdk">Checking SDK status…</span>
           </div>
         </div>
 
         <aside class="consent-sidebar">
-          <h3>Session Configuration</h3>
+          <h3 data-i18n="sessionConfig">Session Configuration</h3>
           <div class="field">
-            <label for="cameraSelect">Camera device</label>
+            <label for="cameraSelect" data-i18n="cameraDevice">Camera device</label>
             <select id="cameraSelect" aria-label="Select camera device"></select>
           </div>
 
           <div class="field">
-            <label for="initSensitivity">Guard sensitivity</label>
+            <label for="initSensitivity" data-i18n="guardSensitivity">Guard sensitivity</label>
             <select id="initSensitivity">
-              <option value="gentle">Gentle (fewer nudges)</option>
-              <option value="balanced" selected>Balanced (recommended)</option>
-              <option value="active">Active (quick feedback)</option>
+              <option value="gentle" data-i18n="sensGentle">Gentle (fewer nudges)</option>
+              <option value="balanced" selected data-i18n="sensBalanced">Balanced (recommended)</option>
+              <option value="active" data-i18n="sensActive">Active (quick feedback)</option>
             </select>
           </div>
 
           <div class="bundle-list">
-            <small class="section-cap">SIGNAL BUNDLES</small>
+            <small class="section-cap" data-i18n="signalBundles">SIGNAL BUNDLES</small>
             <label class="bundle-item locked">
               <input type="checkbox" checked disabled />
-              <span><strong>Core Vitals</strong> · Breathing, Pulse, Waves &amp; HRV</span>
+              <span data-i18n-html="bundleCore"><strong>Core Vitals</strong> · Breathing, Pulse, Waves &amp; HRV</span>
             </label>
             <label class="bundle-item">
               <input type="checkbox" id="chkFace" checked />
-              <span><strong>Face &amp; Eye Care</strong> · Blink rate, Talking &amp; Expressions</span>
+              <span data-i18n-html="bundleFace"><strong>Face &amp; Eye Care</strong> · Blink rate, Talking &amp; Expressions</span>
             </label>
             <label class="bundle-item">
               <input type="checkbox" id="chkEda" checked />
-              <span><strong>EDA Proxy</strong> · Autonomic trend (~35s warmup)</span>
+              <span data-i18n-html="bundleEda"><strong>EDA Proxy</strong> · Autonomic trend (~35s warmup)</span>
             </label>
           </div>
 
           <label class="toggle-row" for="chkTelemetry">
             <input type="checkbox" id="chkTelemetry" />
             <span>
-              <strong>Optional SDK Telemetry</strong>
-              <small>Off by default. Sends aggregate session/device diagnostics to Presage; never video or vitals.</small>
+              <strong data-i18n="telemetryTitle">Optional SDK Telemetry</strong>
+              <small data-i18n="telemetryDesc">Off by default. Sends aggregate session/device diagnostics to Presage; never video or vitals.</small>
             </span>
           </label>
         </aside>
@@ -158,10 +163,10 @@
       <!-- Navigation Tabs + Status -->
       <div class="studio-bar">
         <nav class="tab-nav" role="tablist" aria-label="Studio sections">
-          <button type="button" class="tab-btn active" role="tab" data-tab="overview">Overview</button>
-          <button type="button" class="tab-btn" role="tab" data-tab="signals">Signals Lab</button>
-          <button type="button" class="tab-btn" role="tab" data-tab="pacer">Reset Pacer <kbd>B</kbd></button>
-          <button type="button" class="tab-btn" role="tab" data-tab="settings">Settings &amp; Log</button>
+          <button type="button" class="tab-btn active" role="tab" data-tab="overview" data-i18n="tabOverview">Overview</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="signals" data-i18n="tabSignals">Signals Lab</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="pacer" data-i18n-html="tabPacer">Reset Pacer <kbd>B</kbd></button>
+          <button type="button" class="tab-btn" role="tab" data-tab="settings" data-i18n-html="tabSettings">Settings &amp; Log</button>
         </nav>
 
         <div class="studio-status">
@@ -177,7 +182,7 @@
       <!-- Validation / Positioning Strip -->
       <div class="validation-strip" aria-live="polite">
         <span class="val-dot" id="valDot"></span>
-        <span id="validationText">Initializing camera &amp; SmartSpectra pipeline…</span>
+        <span id="validationText" data-i18n="initializingPipeline">Initializing camera &amp; SmartSpectra pipeline…</span>
         <span class="fps-chip" id="fpsChip">— fps</span>
       </div>
 
@@ -188,8 +193,8 @@
           <p id="nudgeReason"></p>
         </div>
         <div class="nudge-btns">
-          <button type="button" class="btn-accent" id="btnNudgeAction">Start Reset</button>
-          <button type="button" class="link-btn" id="btnDismissNudge">Later</button>
+          <button type="button" class="btn-accent" id="btnNudgeAction" data-i18n="startReset">Start Reset</button>
+          <button type="button" class="link-btn" id="btnDismissNudge" data-i18n="later">Later</button>
         </div>
       </div>
 
@@ -205,12 +210,12 @@
               </svg>
               <div class="gauge-center">
                 <strong id="comfortScore">—</strong>
-                <small>Comfort</small>
+                <small data-i18n="comfortLabel">Comfort</small>
               </div>
             </div>
             <div class="gauge-meta">
-              <span class="section-cap">PERSONAL BASELINE</span>
-              <p id="baselineSummary">Collecting initial 30s baseline…</p>
+              <span class="section-cap" data-i18n="personalBaseline">PERSONAL BASELINE</span>
+              <p id="baselineSummary" data-i18n="collectingBaseline">Collecting initial 30s baseline…</p>
               <div class="mini-stats">
                 <span id="breaksCount">0 resets</span>
                 <span id="eyeRestsCount">0 eye rests</span>
@@ -222,35 +227,35 @@
           <div class="kpi-grid">
             <article class="card kpi-card">
               <div class="kpi-head">
-                <span>Breathing Rate</span>
+                <span data-i18n="breathingRate">Breathing Rate</span>
                 <span class="conf-tag" id="breathConf">—</span>
               </div>
               <div class="kpi-val"><span id="breathValue">—</span><small>rpm</small></div>
-              <div class="kpi-sub" id="breathDelta">Warming up</div>
+              <div class="kpi-sub" id="breathDelta" data-i18n="warmingUp">Warming up</div>
             </article>
 
             <article class="card kpi-card">
               <div class="kpi-head">
-                <span>Pulse</span>
+                <span data-i18n="pulse">Pulse</span>
                 <span class="conf-tag" id="pulseConf">—</span>
               </div>
               <div class="kpi-val"><span id="pulseValue">—</span><small>bpm</small></div>
-              <div class="kpi-sub" id="pulseDelta">Warming up</div>
+              <div class="kpi-sub" id="pulseDelta" data-i18n="warmingUp">Warming up</div>
             </article>
 
             <article class="card kpi-card">
               <div class="kpi-head">
-                <span>HRV (RMSSD)</span>
+                <span data-i18n="hrvRmssd">HRV (RMSSD)</span>
                 <span class="conf-tag" id="hrvConf">—</span>
               </div>
               <div class="kpi-val"><span id="hrvValue">—</span><small>ms</small></div>
-              <div class="kpi-sub" id="hrvSub">Autonomic balance</div>
+              <div class="kpi-sub" id="hrvSub" data-i18n="hrvSub">Autonomic balance</div>
             </article>
 
             <article class="card kpi-card">
               <div class="kpi-head">
-                <span>Blink Rate</span>
-                <span class="conf-tag" id="blinkState">Eye guard</span>
+                <span data-i18n="blinkRate">Blink Rate</span>
+                <span class="conf-tag" id="blinkState" data-i18n="eyeGuardTag">Eye guard</span>
               </div>
               <div class="kpi-val"><span id="blinkValue">—</span><small>/min</small></div>
               <div class="kpi-sub" id="blinkTotal">0 blinks counted</div>
@@ -263,7 +268,7 @@
           <div class="waves-col">
             <article class="card wave-card">
               <div class="wave-head">
-                <span>Dual Respiratory Trace <small>(<i class="dot teal"></i>Chest · <i class="dot indigo"></i>Abdomen)</small></span>
+                <span data-i18n-html="dualRespTitle">Dual Respiratory Trace <small>(<i class="dot teal"></i>Chest · <i class="dot indigo"></i>Abdomen)</small></span>
                 <span class="wave-badge" id="abdBalanceBadge">Balance —</span>
               </div>
               <canvas id="respWaveCanvas" width="600" height="108"></canvas>
@@ -271,7 +276,7 @@
 
             <article class="card wave-card">
               <div class="wave-head">
-                <span>Arterial Pulse Waveform <small>(PPG-like live trace)</small></span>
+                <span data-i18n-html="arterialPulseTitle">Arterial Pulse Waveform <small>(PPG-like live trace)</small></span>
                 <span class="wave-badge" id="prqBadge">PRQ —</span>
               </div>
               <canvas id="pulseWaveCanvas" width="600" height="98"></canvas>
@@ -281,7 +286,7 @@
           <!-- Local Camera Preview / Privacy Mode -->
           <article class="card preview-card">
             <div class="preview-header">
-              <span>Local Preview <small>(never saved)</small></span>
+              <span data-i18n-html="localPreviewTitle">Local Preview <small>(never saved)</small></span>
               <button type="button" class="chip" id="btnPrivacyView" aria-pressed="false">👁 Hide</button>
             </div>
             <div class="preview-stage">
@@ -289,8 +294,8 @@
               <div class="framing-guide" id="framingGuide" aria-hidden="true"></div>
               <div class="privacy-overlay hidden" id="privacyOverlay">
                 <div class="calm-mini-orb" aria-hidden="true"></div>
-                <p><strong>Privacy View active</strong></p>
-                <small>No pixels sent to UI. Sensing continues locally.</small>
+                <p><strong data-i18n="privacyActiveTitle">Privacy View active</strong></p>
+                <small data-i18n="privacyActiveDesc">No pixels sent to UI. Sensing continues locally.</small>
               </div>
             </div>
           </article>
@@ -302,49 +307,49 @@
         <div class="lab-grid">
           <article class="card">
             <div class="card-title-row">
-              <h3>HRV &amp; Cardio-Respiratory Suite</h3>
-              <span class="conf-tag" id="hrvLabConf">waiting</span>
+              <h3 data-i18n="hrvSuiteTitle">HRV &amp; Cardio-Respiratory Suite</h3>
+              <span class="conf-tag" id="hrvLabConf" data-i18n="waiting">waiting</span>
             </div>
             <div class="param-grid">
               <div class="param-box"><small>RMSSD</small><strong id="labRmssd">— ms</strong></div>
               <div class="param-box"><small>SDNN</small><strong id="labSdnn">— ms</strong></div>
               <div class="param-box"><small>Mean NN</small><strong id="labMeanNn">— ms</strong></div>
-              <div class="param-box"><small>Baevsky Index</small><strong id="labBaevsky">—</strong></div>
-              <div class="param-box"><small>PRQ Ratio</small><strong id="labPrq">—</strong></div>
-              <div class="param-box"><small>Abdomen Share</small><strong id="labAbdShare">—%</strong></div>
+              <div class="param-box"><small data-i18n="baevskyIndex">Baevsky Index</small><strong id="labBaevsky">—</strong></div>
+              <div class="param-box"><small data-i18n="prqRatio">PRQ Ratio</small><strong id="labPrq">—</strong></div>
+              <div class="param-box"><small data-i18n="abdomenShare">Abdomen Share</small><strong id="labAbdShare">—%</strong></div>
             </div>
             <div class="balance-wrap">
-              <div class="balance-labels"><span>Upper Chest</span><span>Diaphragmatic (Belly)</span></div>
+              <div class="balance-labels"><span data-i18n="upperChest">Upper Chest</span><span data-i18n="diaphragmatic">Diaphragmatic (Belly)</span></div>
               <div class="balance-track"><div class="balance-fill" id="abdBalanceFill"></div></div>
             </div>
           </article>
 
           <article class="card">
             <div class="card-title-row">
-              <h3>EDA Proxy Trace</h3>
-              <span class="conf-tag" id="edaStatus">~35s warmup</span>
+              <h3 data-i18n="edaTitle">EDA Proxy Trace</h3>
+              <span class="conf-tag" id="edaStatus" data-i18n="edaWarmup">~35s warmup</span>
             </div>
             <div class="eda-readout">
               <strong id="edaValue">—</strong>
-              <small>Autonomic arousal proxy (uncalibrated trend)</small>
+              <small data-i18n="edaDesc">Autonomic arousal proxy (uncalibrated trend)</small>
             </div>
             <canvas id="edaWaveCanvas" width="480" height="110"></canvas>
           </article>
 
           <article class="card">
             <div class="card-title-row">
-              <h3>Facial Expression Signals</h3>
-              <span class="conf-tag" id="exprStatus">Neutral cues</span>
+              <h3 data-i18n="exprTitle">Facial Expression Signals</h3>
+              <span class="conf-tag" id="exprStatus" data-i18n="exprNeutral">Neutral cues</span>
             </div>
             <div class="expr-bars" id="exprBars">
-              <p class="muted-note">Waiting for face &amp; expression frames…</p>
+              <p class="muted-note" data-i18n="exprWaiting">Waiting for face &amp; expression frames…</p>
             </div>
           </article>
 
           <article class="card">
             <div class="card-title-row">
-              <h3>Breathing &amp; Pulse History</h3>
-              <span class="conf-tag">Last 40 samples</span>
+              <h3 data-i18n="historyTitle">Breathing &amp; Pulse History</h3>
+              <span class="conf-tag" data-i18n="last40">Last 40 samples</span>
             </div>
             <canvas class="sparkline tall" id="breathSpark" width="460" height="68"></canvas>
             <canvas class="sparkline tall" id="pulseSpark" width="460" height="68"></canvas>
@@ -357,36 +362,36 @@
         <div class="pacer-card">
           <div class="pacer-header">
             <div>
-              <h2 id="pacerTitle">Guided Calm Reset</h2>
-              <small class="muted-note">Follow the orb rhythm — live vitals update continuously</small>
+              <h2 id="pacerTitle" data-i18n="pacerTitle">Guided Calm Reset</h2>
+              <small class="muted-note" data-i18n="pacerSubtitle">Follow the orb rhythm — live vitals update continuously</small>
             </div>
             <div class="pattern-switch" role="group" aria-label="Reset ritual">
-              <button type="button" class="chip active" data-ritual="4-4-6" data-dur="60" data-kind="breathing">4-4-6 Exhale</button>
-              <button type="button" class="chip" data-ritual="4-7-8" data-dur="60" data-kind="breathing">4-7-8 Deep</button>
-              <button type="button" class="chip" data-ritual="4-4-4-4" data-dur="64" data-kind="breathing">Box 4-4-4-4</button>
-              <button type="button" class="chip" data-ritual="20-20-20" data-dur="20" data-kind="eye-rest">20-20-20 Eyes</button>
+              <button type="button" class="chip active" data-ritual="4-4-6" data-dur="60" data-kind="breathing" data-i18n="ritual446">4-4-6 Exhale</button>
+              <button type="button" class="chip" data-ritual="4-7-8" data-dur="60" data-kind="breathing" data-i18n="ritual478">4-7-8 Deep</button>
+              <button type="button" class="chip" data-ritual="4-4-4-4" data-dur="64" data-kind="breathing" data-i18n="ritualBox">Box 4-4-4-4</button>
+              <button type="button" class="chip" data-ritual="20-20-20" data-dur="20" data-kind="eye-rest" data-i18n="ritualEyes">20-20-20 Eyes</button>
             </div>
           </div>
 
           <div class="orb-stage">
             <div class="orb-halo"></div>
             <div class="breath-orb" id="breathOrb">
-              <span id="pacerPhase">Ready</span>
+              <span id="pacerPhase" data-i18n="pacerReady">Ready</span>
               <strong id="pacerCount">●</strong>
             </div>
           </div>
 
           <div class="pacer-live-row">
-            <div><small>Live Breathing</small><strong id="pacerLiveBreath">— rpm</strong></div>
-            <div><small>Live Pulse</small><strong id="pacerLivePulse">— bpm</strong></div>
-            <div><small>Remaining</small><strong id="pacerTimer">60s</strong></div>
+            <div><small data-i18n="liveBreathing">Live Breathing</small><strong id="pacerLiveBreath">— rpm</strong></div>
+            <div><small data-i18n="livePulse">Live Pulse</small><strong id="pacerLivePulse">— bpm</strong></div>
+            <div><small data-i18n="remaining">Remaining</small><strong id="pacerTimer">60s</strong></div>
           </div>
 
           <div class="pacer-result hidden" id="pacerResult"></div>
 
           <div class="pacer-actions">
-            <button type="button" class="btn-primary" id="btnStartPacerRun">Start Ritual</button>
-            <button type="button" class="btn-secondary hidden" id="btnFinishPacer">Complete &amp; Save Delta</button>
+            <button type="button" class="btn-primary" id="btnStartPacerRun" data-i18n="startRitual">Start Ritual</button>
+            <button type="button" class="btn-secondary hidden" id="btnFinishPacer" data-i18n="finishRitual">Complete &amp; Save Delta</button>
           </div>
         </div>
       </section>
@@ -395,49 +400,49 @@
       <section class="tab-panel" id="tab-settings">
         <div class="lab-grid">
           <article class="card">
-            <h3>Adaptive Guard Settings</h3>
+            <h3 data-i18n="guardSettingsTitle">Adaptive Guard Settings</h3>
             <div class="field">
-              <label for="setSensitivity">Sensitivity preset</label>
+              <label for="setSensitivity" data-i18n="sensitivityPreset">Sensitivity preset</label>
               <select id="setSensitivity">
-                <option value="gentle">Gentle</option>
-                <option value="balanced" selected>Balanced</option>
-                <option value="active">Active</option>
+                <option value="gentle" data-i18n="sensGentleShort">Gentle</option>
+                <option value="balanced" selected data-i18n="sensBalancedShort">Balanced</option>
+                <option value="active" data-i18n="sensActiveShort">Active</option>
               </select>
             </div>
             <div class="field">
-              <label for="setBreathDelta">Breathing shift threshold: <strong id="lblBreathDelta">2.5</strong> rpm</label>
+              <label for="setBreathDelta"><span data-i18n="breathDeltaLabel">Breathing shift threshold</span>: <strong id="lblBreathDelta">2.5</strong> rpm</label>
               <input type="range" id="setBreathDelta" min="1" max="6" step="0.5" value="2.5" />
             </div>
             <div class="field">
-              <label for="setPulseDelta">Pulse shift threshold: <strong id="lblPulseDelta">8</strong> bpm</label>
+              <label for="setPulseDelta"><span data-i18n="pulseDeltaLabel">Pulse shift threshold</span>: <strong id="lblPulseDelta">8</strong> bpm</label>
               <input type="range" id="setPulseDelta" min="3" max="20" step="1" value="8" />
             </div>
             <div class="field">
-              <label for="setFocusMin">Focus block timer: <strong id="lblFocusMin">25</strong> min</label>
+              <label for="setFocusMin"><span data-i18n="focusBlockLabel">Focus block timer</span>: <strong id="lblFocusMin">25</strong> min</label>
               <input type="range" id="setFocusMin" min="5" max="60" step="5" value="25" />
             </div>
             <label class="toggle-row compact" for="setEyeGuard">
               <input type="checkbox" id="setEyeGuard" checked />
-              <span><strong>20-20-20 Eye-Strain Guard</strong><small>Nudge when blink rate dips below threshold.</small></span>
+              <span><strong data-i18n="eyeGuardTitle">20-20-20 Eye-Strain Guard</strong><small data-i18n="eyeGuardDesc">Nudge when blink rate dips below threshold.</small></span>
             </label>
             <label class="toggle-row compact" for="setMeetingSafe">
               <input type="checkbox" id="setMeetingSafe" checked />
-              <span><strong>Meeting-Safe Mode</strong><small>Pause break nudges automatically while speaking.</small></span>
+              <span><strong data-i18n="meetingSafeTitle">Meeting-Safe Mode</strong><small data-i18n="meetingSafeDesc">Pause break nudges automatically while speaking.</small></span>
             </label>
             <div class="settings-btns">
-              <button type="button" class="btn-secondary" id="btnExportJsonLive">⬇ Export JSON</button>
-              <button type="button" class="btn-secondary" id="btnExportCsvLive">⬇ Export CSV Log</button>
+              <button type="button" class="btn-secondary" id="btnExportJsonLive" data-i18n="exportJson">⬇ Export JSON</button>
+              <button type="button" class="btn-secondary" id="btnExportCsvLive" data-i18n="exportCsvLog">⬇ Export CSV Log</button>
             </div>
             <p class="export-msg left" id="settingsMsg"></p>
           </article>
 
           <article class="card">
             <div class="card-title-row">
-              <h3>In-Memory Session Timeline</h3>
-              <span class="conf-tag">Cleared on Wipe</span>
+              <h3 data-i18n="timelineTitle">In-Memory Session Timeline</h3>
+              <span class="conf-tag" data-i18n="clearedOnWipe">Cleared on Wipe</span>
             </div>
             <div class="event-log" id="eventLog">
-              <p class="muted-note">No events recorded yet.</p>
+              <p class="muted-note" data-i18n="noEvents">No events recorded yet.</p>
             </div>
           </article>
         </div>
@@ -447,14 +452,14 @@
     <!-- SCREEN 3: Zero-Retention Session Summary -->
     <main id="screenSummary" class="screen" aria-labelledby="summaryTitle">
       <section class="summary-card">
-        <p class="eyebrow">ZERO-RETENTION SUMMARY</p>
-        <h2 id="summaryTitle">Session Complete — Camera Stopped</h2>
-        <p class="subtitle">Camera capture halted immediately. Nothing is stored on disk unless you export below.</p>
+        <p class="eyebrow" data-i18n="summaryEyebrow">ZERO-RETENTION SUMMARY</p>
+        <h2 id="summaryTitle" data-i18n="summaryTitle">Session Complete — Camera Stopped</h2>
+        <p class="subtitle" data-i18n="summarySubtitle">Camera capture halted immediately. Nothing is stored on disk unless you export below.</p>
         <div class="summary-grid" id="summaryGrid"></div>
         <div class="summary-actions">
-          <button type="button" class="btn-secondary" id="btnExportJson">⬇ Export JSON</button>
-          <button type="button" class="btn-secondary" id="btnExportCsv">⬇ Export CSV</button>
-          <button type="button" class="btn-primary" id="btnWipe">🗑 Wipe Session &amp; Return</button>
+          <button type="button" class="btn-secondary" id="btnExportJson" data-i18n="exportJson">⬇ Export JSON</button>
+          <button type="button" class="btn-secondary" id="btnExportCsv" data-i18n="exportCsv">⬇ Export CSV</button>
+          <button type="button" class="btn-primary" id="btnWipe" data-i18n="wipeAndReturn">🗑 Wipe Session &amp; Return</button>
         </div>
         <p class="export-msg" id="exportMsg"></p>
       </section>

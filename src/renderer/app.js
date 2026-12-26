@@ -3,7 +3,80 @@
  * Communicates strictly via context-isolated window.focusPulse IPC bridge.
  */
 
+import { MESSAGES, loadSavedLang, saveLang } from './i18n.js';
+
 const api = window.focusPulse;
+
+const stateLang = { current: loadSavedLang() };
+function t(key) {
+  return MESSAGES[stateLang.current]?.[key] ?? MESSAGES.en[key] ?? key;
+}
+
+function applyLanguage(lang) {
+  stateLang.current = saveLang(lang);
+  document.documentElement.lang = stateLang.current;
+  document.title = t('pageTitle');
+
+  document.querySelectorAll('[data-i18n]').forEach((node) => {
+    node.textContent = t(node.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach((node) => {
+    node.innerHTML = t(node.dataset.i18nHtml);
+  });
+  document.querySelectorAll('.lang-btn').forEach((btn) => {
+    const active = btn.dataset.lang === stateLang.current;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+
+  if (el.btnAudio) {
+    el.btnAudio.innerHTML = `${state.audioEnabled ? '🔊' : '🔇'} <span class="btn-label">${state.audioEnabled ? t('audioOn') : t('audioOff')}</span>`;
+  }
+  if (el.btnTheme) {
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    el.btnTheme.innerHTML = `${isDark ? '🌙' : '☀️'} <span class="btn-label">${isDark ? t('dark') : t('light')}</span>`;
+  }
+  if (el.btnPrivacyView) {
+    el.btnPrivacyView.textContent = state.privacyView ? t('showPreview') : t('hidePreview');
+  }
+  if (el.apiKeyStatus && state.hasApiKey !== undefined) {
+    el.apiKeyStatus.textContent = state.hasApiKey ? t('apiKeyOk') : t('apiKeyMissing');
+  }
+  if (el.comfortPill) {
+    const map = {
+      calibrating: t('stateCalibrating'),
+      settled: t('stateSettled'),
+      engaged: t('stateEngaged'),
+      elevated: t('stateElevated'),
+    };
+    const key = Array.from(el.comfortPill.classList).find((c) => map[c]) || 'calibrating';
+    el.comfortPill.textContent = map[key];
+  }
+  if (state.lastSummary) renderSummary(state.lastSummary);
+  if (state.lastAnalysis) {
+    renderEvents(state.lastAnalysis.events);
+    el.breaksCount.textContent = `${state.lastAnalysis.breaksTaken} ${state.lastAnalysis.breaksTaken === 1 ? t('resetSingular') : t('resetPlural')}`;
+    el.eyeRestsCount.textContent = `${state.lastAnalysis.eyeRestsTaken} ${state.lastAnalysis.eyeRestsTaken === 1 ? t('eyeRestSingular') : t('eyeRestPlural')}`;
+    if (state.lastAnalysis.calibrated) {
+      el.baselineSummary.textContent = `${t('baselinePrefix')}: ${state.lastAnalysis.baselineBreath ?? '—'} rpm · ${state.lastAnalysis.baselinePulse ? Math.round(state.lastAnalysis.baselinePulse) : '—'} bpm`;
+      el.breathDelta.textContent =
+        state.lastAnalysis.breathDelta !== null
+          ? `${state.lastAnalysis.breathDelta > 0 ? '+' : ''}${state.lastAnalysis.breathDelta} rpm ${t('vsBaseline')}`
+          : t('atBaseline');
+      el.pulseDelta.textContent =
+        state.lastAnalysis.pulseDelta !== null
+          ? `${state.lastAnalysis.pulseDelta > 0 ? '+' : ''}${state.lastAnalysis.pulseDelta} bpm ${t('vsBaseline')}`
+          : t('atBaseline');
+    } else {
+      el.baselineSummary.textContent = t('collectingBaseline');
+    }
+    if (state.lastAnalysis.blinkRatePerMin !== null) {
+      el.blinkTotal.textContent = `${state.lastAnalysis.totalBlinks} ${t('blinksCounted')}`;
+      el.blinkState.textContent =
+        state.lastAnalysis.blinkRatePerMin < 7 && state.lastAnalysis.totalBlinks > 0 ? t('lowBlink') : t('comfortable');
+    }
+  }
+}
 
 const screens = {
   consent: document.getElementById('screenConsent'),
@@ -138,6 +211,9 @@ const state = {
   reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false,
   privacyView: false,
   pendingNudgeKind: 'breathing',
+  hasApiKey: undefined,
+  lastAnalysis: null,
+  lastSummary: null,
 
   ritual: '4-4-6',
   ritualDur: 60,
@@ -294,7 +370,7 @@ function updateClock() {
 
 function renderEvents(events = []) {
   if (!events.length) {
-    el.eventLog.innerHTML = '<p class="muted-note">No events recorded yet.</p>';
+    el.eventLog.innerHTML = `<p class="muted-note">${t('noEvents')}</p>`;
     return;
   }
   el.eventLog.innerHTML = events
@@ -309,7 +385,7 @@ function renderEvents(events = []) {
 
 function renderExpressions(expressions) {
   if (!expressions || !Array.isArray(expressions.scores)) return;
-  el.exprStatus.textContent = expressions.stable ? 'stable' : 'live';
+  el.exprStatus.textContent = expressions.stable ? t('stable') : t('live');
   const top = expressions.scores.slice(0, 5);
   el.exprBars.innerHTML = top
     .map(
@@ -336,15 +412,17 @@ function resetUi() {
   });
   el.comfortScore.textContent = '—';
   el.comfortRingFill.style.strokeDashoffset = '314.16';
-  el.baselineSummary.textContent = 'Collecting initial baseline…';
-  el.breathDelta.textContent = 'Warming up';
-  el.pulseDelta.textContent = 'Warming up';
-  el.blinkTotal.textContent = '0 blinks counted';
-  el.breaksCount.textContent = '0 resets';
-  el.eyeRestsCount.textContent = '0 eye rests';
+  el.baselineSummary.textContent = t('collectingBaseline');
+  el.breathDelta.textContent = t('warmingUp');
+  el.pulseDelta.textContent = t('warmingUp');
+  el.blinkTotal.textContent = `0 ${t('blinksCounted')}`;
+  el.breaksCount.textContent = `0 ${t('resetPlural')}`;
+  el.eyeRestsCount.textContent = `0 ${t('eyeRestPlural')}`;
   el.nudgeBanner.classList.add('hidden');
-  el.eventLog.innerHTML = '<p class="muted-note">No events recorded yet.</p>';
-  el.exprBars.innerHTML = '<p class="muted-note">Waiting for face &amp; expression frames…</p>';
+  el.eventLog.innerHTML = `<p class="muted-note">${t('noEvents')}</p>`;
+  el.exprBars.innerHTML = `<p class="muted-note">${t('exprWaiting')}</p>`;
+  state.lastAnalysis = null;
+  state.lastSummary = null;
   previewCtx.clearRect(0, 0, el.previewCanvas.width, el.previewCanvas.height);
   drawMultiWave(el.respWaveCanvas, []);
   drawMultiWave(el.pulseWaveCanvas, []);
@@ -354,11 +432,12 @@ function resetUi() {
 }
 
 function handleMetrics({ sample, analysis }) {
+  state.lastAnalysis = analysis;
   if (sample.fps) el.fpsChip.textContent = `${sample.fps} fps`;
 
   if (sample.breathingRpm !== null) {
     el.breathValue.textContent = sample.breathingRpm.toFixed(1);
-    el.breathConf.textContent = sample.breathConfidence !== null ? `${Math.round(sample.breathConfidence)}%` : sample.breathStable ? 'stable' : 'live';
+    el.breathConf.textContent = sample.breathConfidence !== null ? `${Math.round(sample.breathConfidence)}%` : sample.breathStable ? t('stable') : t('live');
     el.pacerLiveBreath.textContent = `${sample.breathingRpm.toFixed(1)} rpm`;
     state.breathSeries.push(sample.breathingRpm);
     if (state.breathSeries.length > 40) state.breathSeries.shift();
@@ -367,7 +446,7 @@ function handleMetrics({ sample, analysis }) {
 
   if (sample.pulseBpm !== null) {
     el.pulseValue.textContent = sample.pulseBpm.toFixed(0);
-    el.pulseConf.textContent = sample.pulseConfidence !== null ? `${Math.round(sample.pulseConfidence)}%` : sample.pulseStable ? 'stable' : 'live';
+    el.pulseConf.textContent = sample.pulseConfidence !== null ? `${Math.round(sample.pulseConfidence)}%` : sample.pulseStable ? t('stable') : t('live');
     el.pacerLivePulse.textContent = `${sample.pulseBpm.toFixed(0)} bpm`;
     state.pulseSeries.push(sample.pulseBpm);
     if (state.pulseSeries.length > 40) state.pulseSeries.shift();
@@ -376,8 +455,8 @@ function handleMetrics({ sample, analysis }) {
 
   if (sample.hrv) {
     el.hrvValue.textContent = sample.hrv.rmssd !== null ? sample.hrv.rmssd.toFixed(0) : '—';
-    el.hrvConf.textContent = sample.hrv.confidence !== null ? `${sample.hrv.confidence}%` : 'live';
-    el.hrvLabConf.textContent = sample.hrv.stable ? 'stable' : 'warming up';
+    el.hrvConf.textContent = sample.hrv.confidence !== null ? `${sample.hrv.confidence}%` : t('live');
+    el.hrvLabConf.textContent = sample.hrv.stable ? t('stable') : t('warmingUp');
     el.labRmssd.textContent = sample.hrv.rmssd !== null ? `${sample.hrv.rmssd} ms` : '— ms';
     el.labSdnn.textContent = sample.hrv.sdnn !== null ? `${sample.hrv.sdnn} ms` : '— ms';
     el.labMeanNn.textContent = sample.hrv.meanNn !== null ? `${sample.hrv.meanNn} ms` : '— ms';
@@ -398,7 +477,7 @@ function handleMetrics({ sample, analysis }) {
     ]);
   }
   if (sample.abdomenRatio !== null) {
-    el.abdBalanceBadge.textContent = `Abdomen ${sample.abdomenRatio}%`;
+    el.abdBalanceBadge.textContent = `${t('abdomenLabel')} ${sample.abdomenRatio}%`;
     el.labAbdShare.textContent = `${sample.abdomenRatio}%`;
     el.abdBalanceFill.style.left = `calc(${Math.min(96, Math.max(4, sample.abdomenRatio))}% - 3px)`;
   }
@@ -410,7 +489,7 @@ function handleMetrics({ sample, analysis }) {
 
   if (sample.edaValue !== null) {
     el.edaValue.textContent = sample.edaValue.toFixed(3);
-    el.edaStatus.textContent = 'live';
+    el.edaStatus.textContent = t('live');
     appendBuf(state.edaBuf, sample.edaWave?.length ? sample.edaWave : [sample.edaValue], 80);
     drawMultiWave(el.edaWaveCanvas, [{ values: state.edaBuf, color: '#52d69c', width: 2 }]);
   }
@@ -420,22 +499,22 @@ function handleMetrics({ sample, analysis }) {
   // Blink & Talking
   if (analysis.blinkRatePerMin !== null) {
     el.blinkValue.textContent = String(analysis.blinkRatePerMin);
-    el.blinkTotal.textContent = `${analysis.totalBlinks} blinks counted`;
-    el.blinkState.textContent = analysis.blinkRatePerMin < 7 && analysis.totalBlinks > 0 ? 'low blink' : 'comfortable';
+    el.blinkTotal.textContent = `${analysis.totalBlinks} ${t('blinksCounted')}`;
+    el.blinkState.textContent = analysis.blinkRatePerMin < 7 && analysis.totalBlinks > 0 ? t('lowBlink') : t('comfortable');
   }
   el.talkingPill.classList.toggle('hidden', !analysis.talkingActive);
 
   // Comfort Ring & Status
   const labels = {
-    calibrating: 'Calibrating…',
-    settled: 'Settled',
-    engaged: 'Engaged',
-    elevated: 'Elevated',
+    calibrating: t('stateCalibrating'),
+    settled: t('stateSettled'),
+    engaged: t('stateEngaged'),
+    elevated: t('stateElevated'),
   };
   el.comfortPill.className = `state-pill ${analysis.comfortState}`;
   el.comfortPill.textContent = labels[analysis.comfortState] || analysis.comfortState;
-  el.breaksCount.textContent = `${analysis.breaksTaken} reset${analysis.breaksTaken === 1 ? '' : 's'}`;
-  el.eyeRestsCount.textContent = `${analysis.eyeRestsTaken} eye rest${analysis.eyeRestsTaken === 1 ? '' : 's'}`;
+  el.breaksCount.textContent = `${analysis.breaksTaken} ${analysis.breaksTaken === 1 ? t('resetSingular') : t('resetPlural')}`;
+  el.eyeRestsCount.textContent = `${analysis.eyeRestsTaken} ${analysis.eyeRestsTaken === 1 ? t('eyeRestSingular') : t('eyeRestPlural')}`;
 
   if (!analysis.calibrated) {
     const pct = Math.round(analysis.calibrationProgress * 100);
@@ -450,9 +529,9 @@ function handleMetrics({ sample, analysis }) {
     el.comfortRingFill.style.stroke =
       analysis.comfortState === 'elevated' ? 'var(--elevated)' : analysis.comfortState === 'engaged' ? 'var(--engaged)' : 'var(--calm)';
 
-    el.baselineSummary.textContent = `Baseline: ${analysis.baselineBreath ?? '—'} rpm · ${analysis.baselinePulse ? Math.round(analysis.baselinePulse) : '—'} bpm`;
-    el.breathDelta.textContent = analysis.breathDelta !== null ? `${analysis.breathDelta > 0 ? '+' : ''}${analysis.breathDelta} rpm vs baseline` : 'At baseline';
-    el.pulseDelta.textContent = analysis.pulseDelta !== null ? `${analysis.pulseDelta > 0 ? '+' : ''}${analysis.pulseDelta} bpm vs baseline` : 'At baseline';
+    el.baselineSummary.textContent = `${t('baselinePrefix')}: ${analysis.baselineBreath ?? '—'} rpm · ${analysis.baselinePulse ? Math.round(analysis.baselinePulse) : '—'} bpm`;
+    el.breathDelta.textContent = analysis.breathDelta !== null ? `${analysis.breathDelta > 0 ? '+' : ''}${analysis.breathDelta} rpm ${t('vsBaseline')}` : t('atBaseline');
+    el.pulseDelta.textContent = analysis.pulseDelta !== null ? `${analysis.pulseDelta > 0 ? '+' : ''}${analysis.pulseDelta} bpm ${t('vsBaseline')}` : t('atBaseline');
   }
 
   renderEvents(analysis.events);
@@ -460,7 +539,7 @@ function handleMetrics({ sample, analysis }) {
   if (analysis.shouldNudge) {
     state.pendingNudgeKind = analysis.nudgeKind || 'breathing';
     el.nudgeTitle.textContent =
-      state.pendingNudgeKind === 'eye-rest' ? '20-20-20 eye-care nudge' : 'Gentle breathing reset suggestion';
+      state.pendingNudgeKind === 'eye-rest' ? t('nudgeTitleEye') : t('nudgeTitleBreathing');
     el.nudgeReason.textContent = analysis.nudgeReason;
     el.nudgeBanner.classList.remove('hidden');
     chime(392, 0.35);
@@ -469,21 +548,21 @@ function handleMetrics({ sample, analysis }) {
 
 function getRitualPhases() {
   if (state.ritual === '20-20-20') {
-    return [{ name: 'Look 20 ft away', cls: 'hold', dur: 20, freq: 392 }];
+    return [{ name: t('phaseLookAway'), cls: 'hold', dur: 20, freq: 392 }];
   }
   const nums = state.ritual.split('-').map(Number);
   if (nums.length === 4) {
     return [
-      { name: 'Inhale', cls: 'inhale', dur: nums[0], freq: 392 },
-      { name: 'Hold', cls: 'hold', dur: nums[1], freq: 440 },
-      { name: 'Exhale', cls: 'exhale', dur: nums[2], freq: 329 },
-      { name: 'Hold', cls: 'exhale', dur: nums[3], freq: 294 },
+      { name: t('phaseInhale'), cls: 'inhale', dur: nums[0], freq: 392 },
+      { name: t('phaseHold'), cls: 'hold', dur: nums[1], freq: 440 },
+      { name: t('phaseExhale'), cls: 'exhale', dur: nums[2], freq: 329 },
+      { name: t('phaseHold'), cls: 'exhale', dur: nums[3], freq: 294 },
     ];
   }
   return [
-    { name: 'Inhale', cls: 'inhale', dur: nums[0], freq: 392 },
-    { name: 'Hold', cls: 'hold', dur: nums[1], freq: 440 },
-    { name: 'Exhale', cls: 'exhale', dur: nums[2], freq: 329 },
+    { name: t('phaseInhale'), cls: 'inhale', dur: nums[0], freq: 392 },
+    { name: t('phaseHold'), cls: 'hold', dur: nums[1], freq: 440 },
+    { name: t('phaseExhale'), cls: 'exhale', dur: nums[2], freq: 329 },
   ];
 }
 
@@ -533,29 +612,30 @@ async function finishPacerRun() {
   el.btnStartPacerRun.classList.remove('hidden');
   el.btnFinishPacer.classList.add('hidden');
   el.breathOrb.className = 'breath-orb';
-  el.pacerPhase.textContent = 'Done';
+  el.pacerPhase.textContent = t('pacerDone');
   el.pacerCount.textContent = '✓';
 
   const delta = await api.completePacer();
   if (delta) {
-    const parts = [`Completed ${delta.kind === 'eye-rest' ? 'eye rest' : 'breathing reset'} (${delta.durationSec}s)`];
-    if (delta.breathChange !== null) parts.push(`Breathing: ${delta.beforeBreath} → ${delta.afterBreath} rpm (${delta.breathChange > 0 ? '+' : ''}${delta.breathChange})`);
-    if (delta.pulseChange !== null) parts.push(`Pulse: ${delta.beforePulse} → ${delta.afterPulse} bpm (${delta.pulseChange > 0 ? '+' : ''}${delta.pulseChange})`);
+    const parts = [`${delta.kind === 'eye-rest' ? t('completedEyeRest') : t('completedBreathing')} (${delta.durationSec}s)`];
+    if (delta.breathChange !== null) parts.push(`${t('breathingWord')}: ${delta.beforeBreath} → ${delta.afterBreath} rpm (${delta.breathChange > 0 ? '+' : ''}${delta.breathChange})`);
+    if (delta.pulseChange !== null) parts.push(`${t('pulseWord')}: ${delta.beforePulse} → ${delta.afterPulse} bpm (${delta.pulseChange > 0 ? '+' : ''}${delta.pulseChange})`);
     el.pacerResult.textContent = parts.join(' · ');
     el.pacerResult.classList.remove('hidden');
   }
 }
 
 function renderSummary(s) {
+  state.lastSummary = s;
   const mm = Math.floor((s.durationSec || 0) / 60);
   const ss = (s.durationSec || 0) % 60;
   const boxes = [
-    ['Session Duration', `${mm}m ${ss}s`],
-    ['Comfort Score', s.comfortScore ? `${s.comfortScore}/100` : '—'],
-    ['Resets / Eye Rests', `${s.breaksTaken ?? 0} / ${s.eyeRestsTaken ?? 0}`],
-    ['Baseline Breathing', s.baselineBreath ? `${s.baselineBreath} rpm` : '—'],
-    ['Baseline Pulse', s.baselinePulse ? `${s.baselinePulse} bpm` : '—'],
-    ['Total Blinks', String(s.totalBlinks ?? 0)],
+    [t('sumDuration'), `${mm}m ${ss}s`],
+    [t('sumComfort'), s.comfortScore ? `${s.comfortScore}/100` : '—'],
+    [t('sumResets'), `${s.breaksTaken ?? 0} / ${s.eyeRestsTaken ?? 0}`],
+    [t('sumBaselineBreath'), s.baselineBreath ? `${s.baselineBreath} rpm` : '—'],
+    [t('sumBaselinePulse'), s.baselinePulse ? `${s.baselinePulse} bpm` : '—'],
+    [t('sumBlinks'), String(s.totalBlinks ?? 0)],
   ];
   el.summaryGrid.innerHTML = boxes
     .map(([k, v]) => `<div class="sum-box"><small>${k}</small><strong>${v}</strong></div>`)
@@ -593,16 +673,23 @@ function syncSettingsUi(cfg) {
 
 async function handleExport(format, targetMsg) {
   const r = await api.exportSummary(format);
-  targetMsg.textContent = r.saved ? `Saved locally to ${r.filePath}` : 'Export cancelled.';
+  targetMsg.textContent = r.saved ? `${t('savedLocally')} ${r.filePath}` : t('exportCancelled');
 }
 
 async function init() {
+  applyLanguage(stateLang.current);
+
+  document.querySelectorAll('.lang-btn').forEach((btn) => {
+    btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+  });
+
   if (state.reducedMotion) {
     document.body.classList.add('reduced-motion');
     el.btnMotion.setAttribute('aria-pressed', 'true');
   }
 
   const status = await api.getStatus();
+  state.hasApiKey = status.hasApiKey;
   el.sdkBadge.textContent = `SmartSpectra v${status.sdkVersion}`;
   if (status.settings) syncSettingsUi(status.settings);
 
@@ -617,17 +704,15 @@ async function init() {
   } else {
     const opt = document.createElement('option');
     opt.value = '';
-    opt.textContent = 'Default system camera';
+    opt.textContent = t('defaultCamera');
     el.cameraSelect.appendChild(opt);
   }
 
-  el.apiKeyStatus.textContent = status.hasApiKey
-    ? '✓ API key loaded securely in main process'
-    : '⚠ Missing PRESAGE_API_KEY in .env';
+  el.apiKeyStatus.textContent = status.hasApiKey ? t('apiKeyOk') : t('apiKeyMissing');
 
   api.onMetrics(handleMetrics);
   api.onValidation(({ code, hint, fps }) => {
-    el.validationText.textContent = hint || `Status code ${code}`;
+    el.validationText.textContent = hint || `${t('statusCode')} ${code}`;
     el.valDot.className = code === 0 ? 'val-dot ok' : 'val-dot warn';
     if (fps) el.fpsChip.textContent = `${fps} fps`;
   });
@@ -725,12 +810,12 @@ async function init() {
     el.privacyOverlay.classList.toggle('hidden', !state.privacyView);
     el.framingGuide.classList.toggle('hidden', state.privacyView);
     el.btnPrivacyView.setAttribute('aria-pressed', String(state.privacyView));
-    el.btnPrivacyView.textContent = state.privacyView ? '👁 Show' : '👁 Hide';
+    el.btnPrivacyView.textContent = state.privacyView ? t('showPreview') : t('hidePreview');
   });
   el.btnAudio.addEventListener('click', () => {
     state.audioEnabled = !state.audioEnabled;
     el.btnAudio.setAttribute('aria-pressed', String(state.audioEnabled));
-    el.btnAudio.innerHTML = `${state.audioEnabled ? '🔊' : '🔇'} <span class="btn-label">${state.audioEnabled ? 'Audio On' : 'Audio Off'}</span>`;
+    el.btnAudio.innerHTML = `${state.audioEnabled ? '🔊' : '🔇'} <span class="btn-label">${state.audioEnabled ? t('audioOn') : t('audioOff')}</span>`;
   });
   el.btnMotion.addEventListener('click', () => {
     state.reducedMotion = !state.reducedMotion;
@@ -740,7 +825,7 @@ async function init() {
   el.btnTheme.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
-    el.btnTheme.innerHTML = `${next === 'dark' ? '🌙' : '☀️'} <span class="btn-label">${next === 'dark' ? 'Dark' : 'Light'}</span>`;
+    el.btnTheme.innerHTML = `${next === 'dark' ? '🌙' : '☀️'} <span class="btn-label">${next === 'dark' ? t('dark') : t('light')}</span>`;
   });
 
   el.btnKill.addEventListener('click', stopAndShowSummary);
