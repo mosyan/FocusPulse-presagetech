@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:;" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FocusPulse — Calm Coding &amp; Strain-Aware Break Guard</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Persistent Top Bar -->
+    <header class="topbar" role="banner">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">FocusPulse</span>
+        <span class="badge-subtle" id="sdkBadge">SmartSpectra SDK</span>
+      </div>
+
+      <div class="topbar-controls" role="toolbar" aria-label="Accessibility and view controls">
+        <button type="button" class="icon-btn" id="btnAudio" aria-pressed="false" title="Toggle gentle Web Audio cues">
+          🔊 <span class="btn-label">Audio Off</span>
+        </button>
+        <button type="button" class="icon-btn" id="btnMotion" aria-pressed="false" title="Toggle reduced motion">
+          ✨ <span class="btn-label">Motion</span>
+        </button>
+        <button type="button" class="icon-btn" id="btnTheme" title="Toggle dark/light theme">
+          🌙 <span class="btn-label">Dark</span>
+        </button>
+        <button type="button" class="btn-kill hidden" id="btnKill" title="Emergency stop camera and clear memory (Esc)">
+          ■ Stop &amp; Clear (Esc)
+        </button>
+      </div>
+    </header>
+
+    <!-- Non-medical notice strip -->
+    <div class="disclaimer-bar" role="note">
+      Everyday wellbeing &amp; breathing pacing only — not a medical device, diagnosis, or treatment.
+    </div>
+
+    <!-- Error banner -->
+    <div class="alert-banner hidden" id="errorBanner" role="alert">
+      <span id="errorText"></span>
+      <button type="button" class="link-btn" id="btnDismissError">Dismiss</button>
+    </div>
+
+    <!-- SCREEN 1: Explicit Consent & Privacy Gate -->
+    <main id="screenConsent" class="screen active" aria-labelledby="consentTitle">
+      <section class="consent-card">
+        <h1 id="consentTitle">Before we turn on your camera</h1>
+        <p class="subtitle">
+          FocusPulse uses the Presage SmartSpectra SDK to sense live breathing and pulse cues from your webcam
+          so you can notice rising tension during long sessions and take calm micro-breaks.
+        </p>
+
+        <div class="privacy-grid">
+          <div class="privacy-item">
+            <div class="privacy-icon" aria-hidden="true">🎥</div>
+            <div>
+              <strong>On-device video only</strong>
+              <p>Frames are never recorded, saved to disk, or uploaded to any cloud or AI/LLM service.</p>
+            </div>
+          </div>
+          <div class="privacy-item">
+            <div class="privacy-icon" aria-hidden="true">🧠</div>
+            <div>
+              <strong>In-memory signals only</strong>
+              <p>Derived numbers stay only in RAM for this session and clear immediately when you click Stop &amp; Clear.</p>
+            </div>
+          </div>
+          <div class="privacy-item">
+            <div class="privacy-icon" aria-hidden="true">🧭</div>
+            <div>
+              <strong>Personal baseline, no labels</strong>
+              <p>Compares only against your own 30-second calibration — never clinical thresholds or diagnoses.</p>
+            </div>
+          </div>
+          <div class="privacy-item">
+            <div class="privacy-icon" aria-hidden="true">⌨️</div>
+            <div>
+              <strong>Accessible &amp; instant exit</strong>
+              <p>Press <kbd>Esc</kbd> anytime to stop capture immediately, <kbd>B</kbd> for breathing pacer.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="setup-row">
+          <label for="cameraSelect">Camera device</label>
+          <select id="cameraSelect" aria-label="Select camera device"></select>
+        </div>
+
+        <label class="toggle-row" for="chkTelemetry">
+          <input type="checkbox" id="chkTelemetry" />
+          <span>
+            <strong>Optional:</strong> Enable SmartSpectra SDK diagnostic telemetry
+            <small>(Off by default. Sends aggregate session/device diagnostics to Presage; never sends raw video or vitals.)</small>
+          </span>
+        </label>
+
+        <label class="consent-check" for="chkConsent">
+          <input type="checkbox" id="chkConsent" />
+          <span>
+            I explicitly consent to live camera processing for everyday wellbeing and pacing awareness,
+            and understand I can stop and clear session data at any time.
+          </span>
+        </label>
+
+        <div class="consent-actions">
+          <button type="button" class="btn-primary" id="btnStart" disabled>
+            Start Focus Session
+          </button>
+          <span class="api-status" id="apiKeyStatus">Checking SDK status…</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- SCREEN 2: Live Calm Dashboard -->
+    <main id="screenDashboard" class="screen" aria-label="Live FocusPulse dashboard">
+      <div class="dashboard-top">
+        <div class="status-group">
+          <span class="state-pill calibrating" id="comfortPill">Calibrating baseline…</span>
+          <span class="session-clock" id="sessionClock">00:00</span>
+          <span class="calibration-wrap" id="calibrationWrap">
+            <span class="calibration-bar"><span id="calibrationFill"></span></span>
+            <small id="calibrationLabel">0%</small>
+          </span>
+        </div>
+        <div class="dashboard-actions">
+          <button type="button" class="btn-secondary" id="btnPrivacyView" aria-pressed="false">
+            👁 Hide Preview
+          </button>
+          <button type="button" class="btn-accent" id="btnOpenPacer">
+            🫁 60s Reset Pacer (B)
+          </button>
+        </div>
+      </div>
+
+      <!-- Strain drift nudge banner -->
+      <div class="nudge-banner hidden" id="nudgeBanner" role="status" aria-live="polite">
+        <div>
+          <strong>Gentle reset suggestion</strong>
+          <p id="nudgeReason"></p>
+        </div>
+        <div class="nudge-btns">
+          <button type="button" class="btn-accent" id="btnNudgePacer">Start 60s Reset</button>
+          <button type="button" class="link-btn" id="btnDismissNudge">Later</button>
+        </div>
+      </div>
+
+      <!-- Live positioning / validation guidance -->
+      <div class="validation-strip" id="validationStrip" aria-live="polite">
+        <span class="val-dot" id="valDot"></span>
+        <span id="validationText">Initializing camera &amp; SmartSpectra pipeline…</span>
+      </div>
+
+      <div class="dashboard-grid">
+        <!-- Local-only Camera Preview / Privacy Orb -->
+        <section class="card preview-card" aria-label="Camera preview">
+          <div class="preview-header">
+            <span>Local Preview <small>(never recorded)</small></span>
+            <span class="live-chip">● LIVE</span>
+          </div>
+          <div class="preview-stage">
+            <canvas id="previewCanvas" width="320" height="240" aria-label="Live local camera preview"></canvas>
+            <div class="framing-guide" id="framingGuide" aria-hidden="true"></div>
+            <div class="privacy-overlay hidden" id="privacyOverlay">
+              <div class="calm-mini-orb" aria-hidden="true"></div>
+              <p><strong>Privacy View active</strong></p>
+              <small>Camera frames are not sent to the UI. Live sensing continues in background.</small>
+            </div>
+          </div>
+        </section>
+
+        <!-- Signal Metric Cards -->
+        <section class="metrics-stack" aria-label="Derived physiological signals">
+          <article class="card metric-card">
+            <div class="metric-head">
+              <span class="metric-label">Breathing Rate</span>
+              <span class="metric-conf" id="breathConf">—</span>
+            </div>
+            <div class="metric-value-row">
+              <span class="metric-value" id="breathValue">—</span>
+              <span class="metric-unit">rpm</span>
+              <span class="metric-delta" id="breathDelta"></span>
+            </div>
+            <canvas class="sparkline" id="breathSpark" width="420" height="54" aria-hidden="true"></canvas>
+          </article>
+
+          <article class="card metric-card">
+            <div class="metric-head">
+              <span class="metric-label">Pulse</span>
+              <span class="metric-conf" id="pulseConf">—</span>
+            </div>
+            <div class="metric-value-row">
+              <span class="metric-value" id="pulseValue">—</span>
+              <span class="metric-unit">bpm</span>
+              <span class="metric-delta" id="pulseDelta"></span>
+            </div>
+            <canvas class="sparkline" id="pulseSpark" width="420" height="54" aria-hidden="true"></canvas>
+          </article>
+
+          <article class="card metric-card metric-compact">
+            <div class="metric-head">
+              <span class="metric-label">HRV (RMSSD) &amp; Session</span>
+              <span class="metric-conf" id="hrvState">Relative to baseline</span>
+            </div>
+            <div class="metric-value-row">
+              <span class="metric-value small" id="hrvValue">—</span>
+              <span class="metric-unit">ms</span>
+              <span class="breaks-badge" id="breaksCount">0 resets taken</span>
+            </div>
+          </article>
+        </section>
+      </div>
+    </main>
+
+    <!-- SCREEN 3: Guided Bio-Responsive Breathing Pacer -->
+    <main id="screenPacer" class="screen" aria-labelledby="pacerTitle">
+      <section class="pacer-card">
+        <div class="pacer-header">
+          <h2 id="pacerTitle">60-Second Calm Reset</h2>
+          <div class="pattern-switch" role="group" aria-label="Breathing pattern">
+            <button type="button" class="chip active" data-pattern="4-4-6">4-4-6 Exhale</button>
+            <button type="button" class="chip" data-pattern="4-7-8">4-7-8 Deep</button>
+          </div>
+        </div>
+
+        <div class="orb-stage">
+          <div class="breath-orb" id="breathOrb">
+            <span id="pacerPhase">Inhale</span>
+            <strong id="pacerCount">4</strong>
+          </div>
+        </div>
+
+        <div class="pacer-live-row">
+          <div><small>Live Breathing</small><strong id="pacerLiveBreath">— rpm</strong></div>
+          <div><small>Live Pulse</small><strong id="pacerLivePulse">— bpm</strong></div>
+          <div><small>Time Left</small><strong id="pacerTimer">60s</strong></div>
+        </div>
+
+        <div class="pacer-result hidden" id="pacerResult"></div>
+
+        <div class="pacer-actions">
+          <button type="button" class="btn-primary" id="btnFinishPacer">Finish &amp; Return to Session</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- SCREEN 4: Zero-Retention Session Summary -->
+    <main id="screenSummary" class="screen" aria-labelledby="summaryTitle">
+      <section class="summary-card">
+        <h2 id="summaryTitle">Session Complete — Camera Stopped</h2>
+        <p class="subtitle">All camera capture has stopped immediately. Nothing has been saved to disk unless you export below.</p>
+
+        <div class="summary-grid" id="summaryGrid"></div>
+
+        <div class="summary-actions">
+          <button type="button" class="btn-secondary" id="btnExport">⬇ Export Anonymized JSON</button>
+          <button type="button" class="btn-primary" id="btnWipe">🗑 Wipe Session &amp; Return</button>
+        </div>
+        <p class="export-msg" id="exportMsg"></p>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
