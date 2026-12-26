@@ -4,6 +4,11 @@ dist/
 out/
 release/
 native/build/
+android/.gradle/
+android/build/
+android/app/build/
+android/out/
+android/local.properties
 *.log
 
 # Environment & Secrets (NEVER commit!)

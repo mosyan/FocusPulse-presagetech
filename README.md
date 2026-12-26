@@ -198,6 +198,13 @@ cmake --build build -j4
 ./build/focuspulse-native
 ```
 
+### Android Desk Companion (Native Kotlin — GitHub Actions APK!)
+
+Don't want to mess with webcams or Iriun on a laptop? Prop your Android phone next to your laptop! [`android/`](./android/) ships a **100% native Kotlin** FocusPulse Desk Companion powered by **`com.presagetech:smartspectra:3.5.0`** (CameraX, haptic nudges, Privacy Mode, `EN`/`ID` switcher, Comfort Ring, waveforms, breathing orb, and zero-retention summary).
+
+- Every push to `android/` triggers [`.github/workflows/android.yml`](./.github/workflows/android.yml) and uploads a ready-to-install **`FocusPulse-Android-arm64.apk`** artifact.
+- Enter your Presage API key once inside the app (stored only locally in device `SharedPreferences`), or set `PRESAGE_API_KEY` as a GitHub Actions Secret before building.
+
 > [!NOTE]
 > Packaged binaries intentionally exclude `.env`. Users add their own `PRESAGE_API_KEY` locally via environment variables or `.env` next to the app.
 
