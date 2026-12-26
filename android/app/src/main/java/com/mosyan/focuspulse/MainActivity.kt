@@ -223,6 +223,7 @@ class MainActivity : ComponentActivity() {
     private var pacerRunning = false
     private var pacerElapsedMs = 0L
     private var lastPhaseIdx = -1
+    private var lastValidationOk: Boolean = true
     private var latestPulseVal: Float? = null
     private var latestBreathVal: Float? = null
 
@@ -539,7 +540,9 @@ class MainActivity : ComponentActivity() {
         }
 
         sdk.validationStatus.observe(this) { st ->
-            valChip.text = st?.code?.name?.replace('_', ' ') ?: "--"
+            val raw = st?.code?.name ?: ""
+            lastValidationOk = raw == "OK" || raw.isEmpty()
+            valChip.text = friendlyValidation(raw)
         }
 
         sdk.error.observe(this) { err ->
@@ -659,7 +662,14 @@ class MainActivity : ComponentActivity() {
             val bTxt = latestBreathVal?.let { "${round1f(it)} rpm" } ?: "— rpm"
             pacerLiveLbl.text = "$bTxt · $pTxt"
 
-            val a = engine.ingest(System.currentTimeMillis(), curBreath, curPulse, blinking, talking)
+            val a = engine.ingest(
+                System.currentTimeMillis(),
+                curBreath,
+                curPulse,
+                blinking,
+                talking,
+                qualityOk = lastValidationOk,
+            )
             speakingChip.visibility = if (a.talkingActive) View.VISIBLE else View.GONE
             if (a.blinkRatePerMin != null) {
                 blinkLbl.text = "${a.blinkRatePerMin} /min"
@@ -905,14 +915,19 @@ class MainActivity : ComponentActivity() {
             visibility = View.GONE
         }
         nudgeText = TextView(this).apply { setTextColor(c.text); textSize = 12f }
-        btnNudgeGo = chipButton("Reset") {
+        val btnGo = chipButton("Reset") {
             val isEye = btnNudgeGo.tag == true
             ritualSpinner.setSelection(if (isEye) 3 else 0)
             switchTab(2)
             startPacer()
         }
-        nudgeBanner.addView(nudgeText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        nudgeBanner.addView(btnNudgeGo)
+        val btnDismissNudge = chipButton("✕") {
+            nudgeBanner.visibility = View.GONE
+        }
+        btnNudgeGo = btnGo
+        nudgeBanner.addView(nudgeText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
+        nudgeBanner.addView(btnGo, lpWrap(end = dp(4)))
+        nudgeBanner.addView(btnDismissNudge)
         col.addView(nudgeBanner, lpMatchWrap(bottom = dp(6)))
 
         // Tab container
@@ -982,9 +997,20 @@ class MainActivity : ComponentActivity() {
         prqBadge = pill("PRQ —", INDIGO)
         wh.addView(waveTitleLbl, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         wh.addView(prqBadge)
+        val legend = TextView(this).apply {
+            val s = android.text.SpannableString("● Pulse   ● Chest   ● Abdomen")
+            s.setSpan(android.text.style.ForegroundColorSpan(CORAL), 0, 1, 0)
+            s.setSpan(android.text.style.ForegroundColorSpan(TEAL), 10, 11, 0)
+            s.setSpan(android.text.style.ForegroundColorSpan(INDIGO), 20, 21, 0)
+            text = s
+            textSize = 10f
+            setTextColor(colors().muted)
+            setPadding(0, 0, 0, dp(2))
+        }
         waveView = MultiWaveView(this)
-        wCard.addView(wh, lpMatchWrap(bottom = dp(4)))
-        wCard.addView(waveView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(88)))
+        wCard.addView(wh, lpMatchWrap(bottom = dp(2)))
+        wCard.addView(legend, lpMatchWrap(bottom = dp(2)))
+        wCard.addView(waveView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(86)))
         col.addView(wCard)
         return col
     }
@@ -1339,6 +1365,21 @@ class MainActivity : ComponentActivity() {
     private fun lpWrap(end: Int = 0) = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = end }
     private fun weighted(end: Int = 0) = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = end }
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).roundToInt()
+
+    private fun friendlyValidation(raw: String): String = when (raw) {
+        "OK" -> "OK"
+        "NO_FACE_FOUND" -> if (lang == AppLang.ID) "No wajah" else "No face"
+        "MULTIPLE_FACES_FOUND" -> "1 face"
+        "FACE_NOT_CENTERED" -> if (lang == AppLang.ID) "Tengah" else "Center"
+        "FACE_TOO_CLOSE" -> if (lang == AppLang.ID) "Mundur" else "Back up"
+        "FACE_TOO_FAR" -> if (lang == AppLang.ID) "Mendekat" else "Closer"
+        "TOO_DARK" -> if (lang == AppLang.ID) "Gelap" else "Dark"
+        "TOO_BRIGHT" -> if (lang == AppLang.ID) "Silau" else "Bright"
+        "CHEST_NOT_VISIBLE" -> if (lang == AppLang.ID) "Dada" else "Show chest"
+        "EXCESSIVE_MOVEMENT", "FACE_MOTION" -> if (lang == AppLang.ID) "Diam" else "Hold still"
+        "" -> "--"
+        else -> raw.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }.take(12)
+    }
 
     private fun ExpressionType.expressionName(): String? = when (this) {
         ExpressionType.ANGRY -> "Angry"

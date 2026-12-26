@@ -167,6 +167,7 @@ class BaselineEngine {
         pulseBpm: Float?,
         blinking: Boolean?,
         talking: Boolean?,
+        qualityOk: Boolean = true,
     ): AnalysisSnapshot {
         if (startedAtMs == 0L) startedAtMs = nowMs
         lastNowMs = nowMs
@@ -193,8 +194,11 @@ class BaselineEngine {
         } else null
 
         if (!calibrated) {
-            breathRpm?.let { calBreath.add(it) }
-            pulseBpm?.let { calPulse.add(it) }
+            // Only collect clean calibration samples when user isn't speaking/moving excessively
+            if (qualityOk && !talkingActive) {
+                breathRpm?.let { calBreath.add(it) }
+                pulseBpm?.let { calPulse.add(it) }
+            }
             val count = max(calBreath.size, calPulse.size)
             val progress = min(
                 min(1f, elapsedMs.toFloat() / CALIBRATION_MS),
@@ -205,7 +209,9 @@ class BaselineEngine {
                 basePulse = avg(calPulse)
                 calibrated = true
                 comfortState = "settled"
-                recordEvent(nowMs, "baseline", "Personal baseline locked")
+                val bTxt = baseBreath?.let { "${round1(it)} rpm" } ?: "—"
+                val pTxt = basePulse?.let { "${it.roundToInt()} bpm" } ?: "—"
+                recordEvent(nowMs, "baseline", "Personal baseline locked ($bTxt · $pTxt)")
             }
             return AnalysisSnapshot(
                 calibrated = calibrated,
