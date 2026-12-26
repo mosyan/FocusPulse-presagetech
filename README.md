@@ -4,7 +4,14 @@
 
 > Built for the **DEV.to [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09) (`#presagechallenge`)** — Prize Category: **Best Accessibility or Wellbeing Use**.
 
-FocusPulse is an opt-in, privacy-first desktop wellbeing companion built with **Electron + Node.js 22 + `@smartspectra/node-sdk@3.5.0`**. It responds in real time to contactless signals from a standard webcam (**breathing rate**, **pulse**, and **HRV/RMSSD** when available) to help developers, students, and knowledge workers notice rising tension relative to their **own** session baseline and reset with a calm, bio-responsive breathing pacer.
+FocusPulse is an opt-in, privacy-first desktop wellbeing studio built with **Electron + Node.js 22 + `@smartspectra/node-sdk@3.5.0`**. It combines **12+ real-time contactless signals** from a standard webcam to help developers, students, and knowledge workers notice rising tension relative to their **own** session baseline — with live waveforms, an eye-strain blink guard, meeting-safe suppression, and interactive breathing/eye-rest rituals.
+
+### Studio Tabs & Real SmartSpectra Parameters
+- **Consent & Setup Gate:** Explicit camera consent, camera picker, opt-in signal bundles (`Core Vitals`, `Face & Eye Care`, `EDA Proxy`), initial sensitivity preset, and default-OFF SDK telemetry toggle.
+- **Overview:** Focus Comfort Ring (`0–100`), 4 KPI cards (`Breathing Rate`, `Pulse`, `HRV RMSSD`, `Blink Rate`), overlaid **Dual Respiratory Wave** (Chest vs. Abdomen + balance %), **Arterial Pulse PPG Waveform** (+ PRQ), local camera preview with live FPS, and one-click Privacy Orb mode.
+- **Signals Lab:** Full HRV suite (`RMSSD`, `SDNN`, `Mean NN`, `Baevsky Index`, `PRQ`, `Abdomen Share` meter), **EDA Proxy Trace** (~35s warmup), **Facial Expression confidence bars**, and 40-sample history sparklines.
+- **Reset Pacer (`B`):** 4 selectable rituals (**4-4-6 Exhale**, **4-7-8 Deep**, **Box 4-4-4-4**, **20-20-20 Eye Rest**) with glowing halo orb, optional Web Audio chimes, and live **Before vs. After Reset Delta**.
+- **Settings & Log:** Live sensitivity presets (`Gentle / Balanced / Active`), drift sliders, focus block timer, **20-20-20 Eye-Strain Guard**, **Meeting-Safe Talking Suppression**, in-memory session timeline, and anonymized **JSON / CSV export**.
 
 ---
 

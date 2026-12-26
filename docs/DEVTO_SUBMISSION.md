@@ -12,13 +12,13 @@ tags: devchallenge, presagechallenge, electron, accessibility
 
 Built with **Electron + Node.js 22 + `@smartspectra/node-sdk@3.5.0`**, it reads live contactless physiological cues through a standard webcam (no wearables!) and gently helps you notice when your breathing or pulse drifts above your **own** personal session baseline — then guides you through a live **60-second Calm Reset breathing pacer**.
 
-Key features:
-- **Explicit Consent & Privacy Gate** before the camera ever turns on
-- **Personal 30-second Adaptive Calibration** (no rigid medical thresholds or scary labels)
-- **Live Signal Cards + Sparklines** for breathing rate (rpm), pulse (bpm), and HRV (RMSSD ms) with honest positioning/lighting guidance
-- **Gentle Strain-Drift Nudges** + interactive **4-4-6 / 4-7-8 Breathing Pacer orb** showing your real **Before vs. After Reset** delta
-- **Privacy View toggle** that halts video frame IPC completely while keeping live sensing active
-- **Zero-retention Session Summary** with a one-click **Stop & Clear (`Esc`)** kill switch and optional local JSON export
+Key features across the **4-tab FocusPulse Studio**:
+- **Explicit Consent & Setup Gate** before the camera ever turns on (selectable signal bundles, sensitivity preset, camera picker, and default-OFF SDK telemetry toggle)
+- **Overview Tab:** Animated **Focus Comfort Ring** (`0–100` vs. your own baseline), 4 KPI cards (breathing rate, pulse, HRV RMSSD, blink rate), **Dual Respiratory Waveform** (Chest vs. Abdomen + balance %), **Arterial Pulse PPG-like Waveform** (+ PRQ), and toggleable **Privacy View** orb
+- **Signals Lab Tab:** Full HRV suite (`RMSSD`, `SDNN`, `Mean NN`, `Baevsky Index`, `PRQ`), **EDA Proxy Trace** (~35s warmup), live **Facial Expression** confidence bars, and 40-sample history sparklines
+- **Reset Pacer Tab (`B`):** 4 selectable rituals (**4-4-6 Exhale**, **4-7-8 Deep**, **Box 4-4-4-4**, and **20-20-20 Eye Rest**) with live Before vs. After Reset deltas and optional gentle Web Audio chimes
+- **Settings & Log Tab:** Live sensitivity presets, drift sliders, focus block countdown, **Eye-Strain Guard** (low-blink nudge), **Meeting-Safe Mode** (pauses nudges while speaking!), in-memory session timeline, and anonymized **JSON / CSV export**
+- **Zero-retention Summary:** One-click **Stop & Clear (`Esc`)** halts capture and wipes all RAM state instantly
 
 ---
 
@@ -56,13 +56,13 @@ npm start           # Launches FocusPulse
 
 ## How It Responds to Human Signals
 
-FocusPulse requests `[...breathingMetrics, ...cardioMetrics]` from **`@smartspectra/node-sdk@3.5.0`** inside a hardened Electron **main process** (`src/main/spectraService.js`), keeping `PRESAGE_API_KEY` completely isolated from the renderer:
+FocusPulse requests all four authorized SmartSpectra SDK 3.5.0 bundles (`breathingMetrics`, `cardioMetrics`, plus opt-in `faceMetrics` and `edaMetrics`) inside a hardened Electron **main process** (`src/main/spectraService.js`), keeping `PRESAGE_API_KEY` completely isolated from the renderer:
 
-1. **Breathing Rate (`breathing.rate`):** Drives the primary live sparkline, powers personal baseline calibration, and feeds the breathing pacer's live Before vs. After reset delta.
-2. **Pulse (`cardio.pulseRate`):** Paired with breathing rate inside `BaselineEngine` (`src/main/baselineEngine.js`) to compute neutral comfort states (*Settled / Engaged / Elevated*) relative only to the user's own session start.
-3. **HRV (`cardio.hrv` RMSSD, when available):** Displayed as a calm secondary trend readout.
-4. **Live Signal Quality (`validationStatus`):** Surfaces SDK hints honestly (*"Hold still"*, *"Place more of the chest in view"*, *"Too dark"*) instead of showing stale numbers.
-5. **Local Preview (`videoOutput`):** Throttled to ~10 fps inside the main process for smooth performance on older hardware (tested directly on an Intel Core i3-3110M Ivy Bridge CPU with no AVX2!) and completely dropped when **Privacy View** is toggled on.
+1. **Breathing Rate & Dual Traces (`breathing.rate`, `upperTrace`, `lowerTrace`):** Drives the overlaid chest-vs-abdomen waveform, live abdomen-share balance meter, personal baseline calibration, and breathing pacer Before/After delta.
+2. **Pulse, PPG Wave & HRV Suite (`cardio.pulseRate`, `arterialPressureTrace`, `pulseRespirationQuotient`, `hrv`):** Displays the live pulse waveform, PRQ ratio, and full HRV metrics (`RMSSD`, `SDNN`, `Mean NN`, `Baevsky Index`) alongside relative comfort states (*Settled / Engaged / Elevated*).
+3. **Face Cues (`face.blinking`, `face.talking`, `face.expression`):** Rising-edge blink detection computes live blinks/min to power the **20-20-20 Eye-Strain Guard**; talking detection powers **Meeting-Safe Mode** (pauses break nudges while you're speaking on a call); expression confidence scores appear neutrally in **Signals Lab**.
+4. **EDA Proxy (`eda.trace`):** Shown in Signals Lab with an honest ~35-second warmup indicator.
+5. **Live Signal Quality (`validationStatus` + FPS) & Local Preview (`videoOutput`):** Surfaces SDK hints honestly (*"Hold still"*, *"Place more of the chest in view"*, *"Too dark"*) with ~10 fps throttled preview (tested natively on an Intel Core i3-3110M Ivy Bridge CPU with no AVX2!) that drops frames completely when **Privacy View** is enabled.
 
 ---
 
