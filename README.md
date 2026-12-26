@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🫧 FocusPulse
+<img src="./assets/focuspulse.svg" alt="FocusPulse Logo" width="104" height="104" />
+
+# FocusPulse
 
 ### Calm Coding & Bio-Aware Studio — Powered by Presage SmartSpectra SDK
 
@@ -126,13 +128,15 @@ Read the full disclosure in [docs/CONSENT_AND_PRIVACY.md](./docs/CONSENT_AND_PRI
 
 ---
 
-## ♿ Accessibility & Keyboard Controls
+## ♿ Accessibility, Languages & Keyboard Controls
 
+- **Bilingual interface (`EN` / `ID`, default `EN`)** — instant topbar toggle covering every screen, tab, tooltip, pacer cue, and summary card
 - **High-contrast Dark & Light themes** (WCAG AA+)
 - **Reduced Motion toggle** (automatically respects OS `prefers-reduced-motion`)
 - **Privacy View toggle** hides the webcam feed completely and stops frame IPC
 - **Optional Web Audio chimes** for low-vision / eyes-closed pacing cues
 - **ARIA live regions** for positioning hints and gentle break suggestions
+- **Custom SVG/PNG/ICO brand icon** installed in the taskbar, app header, and Linux app menu (`./scripts/install-desktop.sh`)
 
 | Shortcut | Action |
 | :---: | :--- |
@@ -171,7 +175,20 @@ npm test
 
 # 6. Launch FocusPulse Studio
 npm start
+
+# Optional: install taskbar/application menu icon on Linux
+./scripts/install-desktop.sh
 ```
+
+### Cross-Platform Builds (GitHub Actions)
+
+Every push to `main` (and every `v*` tag release) runs unit tests and builds native installers via [`.github/workflows/build.yml`](./.github/workflows/build.yml) and [`electron-builder.yml`](./electron-builder.yml):
+- **Linux (`x64`)**: `.AppImage` + `.deb`
+- **Windows (`x64`)**: NSIS installer + portable `.exe`
+- **macOS (`arm64` Apple Silicon)**: `.dmg` + `.zip`
+
+> [!NOTE]
+> Packaged binaries intentionally exclude `.env`. Users add their own `PRESAGE_API_KEY` locally via environment variables or `.env` next to the app.
 
 > [!TIP]
 > **Verified on Legacy Hardware & Phone Webcams!** FocusPulse and `@smartspectra/node-sdk@3.5.0` were verified natively on an **Intel Core i3-3110M (Ivy Bridge, AVX / no-AVX2), 15 GiB RAM, Kali GNU/Linux Rolling** with `Lenovo EasyCamera` (`/dev/video1`, native `YUYV`) and `Iriun Webcam` (`/dev/video0`, `YU12` phone camera).
