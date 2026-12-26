@@ -1,0 +1,28 @@
+{
+  "name": "focuspulse",
+  "version": "0.1.0",
+  "description": "Calm Coding & Strain-Aware Break Guard powered by Presage SmartSpectra SDK",
+  "main": "src/main/main.js",
+  "type": "module",
+  "license": "MIT",
+  "author": "Mochamad Syaiful Anwar <cipooel_4321@yahoo.com>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mosyan/FocusPulse-presagetech.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "smoke-sdk": "node scripts/smoke-sdk.mjs",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@smartspectra/node-sdk": "^3.5.0",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0"
+  }
+}
