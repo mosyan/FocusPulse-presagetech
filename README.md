@@ -1,109 +1,239 @@
+<div align="center">
+
 # 🫧 FocusPulse
 
-**Calm Coding & Strain-Aware Break Guard — Powered by Presage SmartSpectra SDK**
+### Calm Coding & Bio-Aware Studio — Powered by Presage SmartSpectra SDK
 
-> Built for the **DEV.to [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09) (`#presagechallenge`)** — Prize Category: **Best Accessibility or Wellbeing Use**.
+[![Challenge](https://img.shields.io/badge/DEV.to-Presage%20Challenge%20R2-0d8f86?style=for-the-badge)](https://dev.to/challenges/presage-2026-12-09)
+[![Track](https://img.shields.io/badge/Track-Accessibility%20%26%20Wellbeing-52d69c?style=for-the-badge)](#)
+[![SmartSpectra](https://img.shields.io/badge/SmartSpectra%20SDK-v3.5.0-7e97ff?style=for-the-badge)](https://smartspectra.presagetech.com/)
+[![Electron](https://img.shields.io/badge/Electron-35-47848F?style=for-the-badge&logo=electron&logoColor=white)](https://www.electronjs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-7%2F7%20PASS-52d69c?style=for-the-badge)](#testing--verification)
+[![License: MIT](https://img.shields.io/badge/License-MIT-f5c451?style=for-the-badge)](./LICENSE)
 
-FocusPulse is an opt-in, privacy-first desktop wellbeing studio built with **Electron + Node.js 22 + `@smartspectra/node-sdk@3.5.0`**. It combines **12+ real-time contactless signals** from a standard webcam to help developers, students, and knowledge workers notice rising tension relative to their **own** session baseline — with live waveforms, an eye-strain blink guard, meeting-safe suppression, and interactive breathing/eye-rest rituals.
+**A consent-first, zero-video-retention desktop wellbeing companion that turns 12+ real-time contactless webcam signals into calm breathing pacing, eye-strain protection, and meeting-safe break awareness.**
 
-### Studio Tabs & Real SmartSpectra Parameters
-- **Consent & Setup Gate:** Explicit camera consent, camera picker, opt-in signal bundles (`Core Vitals`, `Face & Eye Care`, `EDA Proxy`), initial sensitivity preset, and default-OFF SDK telemetry toggle.
-- **Overview:** Focus Comfort Ring (`0–100`), 4 KPI cards (`Breathing Rate`, `Pulse`, `HRV RMSSD`, `Blink Rate`), overlaid **Dual Respiratory Wave** (Chest vs. Abdomen + balance %), **Arterial Pulse PPG Waveform** (+ PRQ), local camera preview with live FPS, and one-click Privacy Orb mode.
-- **Signals Lab:** Full HRV suite (`RMSSD`, `SDNN`, `Mean NN`, `Baevsky Index`, `PRQ`, `Abdomen Share` meter), **EDA Proxy Trace** (~35s warmup), **Facial Expression confidence bars**, and 40-sample history sparklines.
-- **Reset Pacer (`B`):** 4 selectable rituals (**4-4-6 Exhale**, **4-7-8 Deep**, **Box 4-4-4-4**, **20-20-20 Eye Rest**) with glowing halo orb, optional Web Audio chimes, and live **Before vs. After Reset Delta**.
-- **Settings & Log:** Live sensitivity presets (`Gentle / Balanced / Active`), drift sliders, focus block timer, **20-20-20 Eye-Strain Guard**, **Meeting-Safe Talking Suppression**, in-memory session timeline, and anonymized **JSON / CSV export**.
+[Features](#-studio-tour) · [Live Signals](#-multi-modal-smartspectra-signals-12-real-parameters) · [Architecture](#-architecture--security-model) · [Privacy & Consent](#-privacy-consent--non-medical-guarantee) · [Quick Start](#-quick-start) · [DEV.to Draft](./docs/DEVTO_SUBMISSION.md)
 
----
-
-## 🛡️ Non-Medical & Privacy-First Guarantee
-
-- **Not a medical device:** FocusPulse provides everyday focus comfort, breathing pacing, and wellbeing awareness only — zero diagnosis, treatment, or clinical decision-making.
-- **Explicit Consent Gate:** The camera **never** turns on at launch. Users must accept the camera consent & data handling card before starting.
-- **Zero Video Retention:** Video frames are processed locally on-device and never recorded, saved to disk, or uploaded.
-- **No Third-Party AI / LLM Calls:** Neither video frames nor physiological metrics are sent to any external AI/LLM service.
-- **Telemetry Off by Default:** Overrides SmartSpectra's upstream default by setting `enableTelemetry: false`, with an explicit opt-in toggle on the consent screen.
-- **One-Click Kill Switch:** Press **`Esc`** or click **Stop & Clear** anytime to halt camera capture and wipe all in-memory metrics instantly.
-
-Full disclosure: [docs/CONSENT_AND_PRIVACY.md](./docs/CONSENT_AND_PRIVACY.md).
+</div>
 
 ---
 
-## 🧭 Architecture (Hardened Electron IPC)
+> [!IMPORTANT]
+> **Non-Medical Disclaimer:** FocusPulse is designed strictly for everyday focus comfort, breathing pacing, eye-rest reminders, and wellbeing awareness. It is **not** a medical device and makes **no** diagnosis, treatment, or clinical decision-making claims. All comfort states (*Settled / Engaged / Elevated*) are computed strictly relative to the user's **own** session calibration baseline.
 
-```text
-┌────────────────────────────────────────────────────────────────────┐
-│ Electron Main Process (isolated — holds PRESAGE_API_KEY from .env) │
-│   SpectraService (@smartspectra/node-sdk 3.5.0)                    │
-│     • useCamera(byId)  • enableTelemetry: false (default)          │
-│     • metrics -> BaselineEngine (30s personal calibration & drift) │
-│     • videoOutput -> throttled ~10fps (dropped if Privacy View ON) │
-└───────────────────────────────┬────────────────────────────────────┘
-                                │ contextBridge (preload.cjs)
-                                │ sandbox: true | nodeIntegration: false
-┌───────────────────────────────▼────────────────────────────────────┐
-│ Accessible Renderer UI (index.html / styles.css / app.js)          │
-│   1. Explicit Consent & Privacy Gate + Camera Selector             │
-│   2. Live Dashboard (Pulse, Breathing, HRV, Sparklines, Validation)│
-│   3. Adaptive Strain-Drift Nudge + 60s Breathing Pacer (4-4-6/4-7-8)│
-│   4. Zero-Retention Session Summary + Optional Local JSON Export   │
-└────────────────────────────────────────────────────────────────────┘
+---
+
+## 💡 Why FocusPulse?
+
+Most productivity timers are **blind countdowns** — they blare Pomodoro alarms right when you're calm in deep flow, or stay completely silent while your breathing turns shallow and your blink rate drops during a marathon debugging session.
+
+**FocusPulse** adapts gently to your **own** live signals captured through a standard webcam (no wearables required):
+- **Learns *your* baseline first** (adaptive 30-second calibration — never rigid population thresholds).
+- **Protects your eyes** with rising-edge blink detection feeding a **20-20-20 Eye-Strain Guard**.
+- **Respects your meetings** by automatically pausing nudges when it detects you're speaking (**Meeting-Safe Mode**).
+- **Keeps you in total control** with an explicit Consent Gate, **Privacy Orb Mode** (stops preview pixel IPC), **default-OFF SDK telemetry**, and a single-key **`Esc` Stop & Clear** kill switch.
+
+---
+
+## ✨ Studio Tour
+
+| Screen / Tab | What You Get |
+| :--- | :--- |
+| **Consent & Setup Gate** | Two-column opt-in screen blocking camera access until explicit consent. Includes camera device selector, initial sensitivity preset (`Gentle` / `Balanced` / `Active`), opt-in signal bundle toggles (`Face & Eye Care`, `EDA Proxy`), and default-OFF SmartSpectra SDK telemetry toggle. |
+| **Tab 1 — `Overview`** | Animated SVG **Focus Comfort Ring (`0–100`)**, 4 KPI cards (`Breathing Rate`, `Pulse`, `HRV RMSSD`, `Blink Rate`), overlaid **Dual Respiratory Waveform** (Chest vs. Abdomen + live abdomen share %), **Arterial Pulse PPG-like Waveform** (+ PRQ ratio), live FPS chip, positioning/lighting guide, and toggleable **Privacy View Orb**. |
+| **Tab 2 — `Signals Lab`** | Full **HRV & Cardio-Respiratory Suite** (`RMSSD`, `SDNN`, `Mean NN`, `Baevsky Index`, `PRQ`, Chest-vs-Abdomen balance meter), **EDA Proxy Trace** (honest ~35s warmup indicator), **Facial Expression confidence bars**, and 40-sample history sparklines. |
+| **Tab 3 — `Reset Pacer (B)`** | 4 interactive rituals: **4-4-6 Exhale Reset**, **4-7-8 Deep Calm**, **Box Breathing 4-4-4-4**, and **20-20-20 Eye Rest**. Glowing halo orb synced to live pulse/breathing readouts, optional Web Audio transition chimes, and real **Before vs. After Reset Delta** card. |
+| **Tab 4 — `Settings & Log`** | Live sensitivity presets, breathing/pulse drift threshold sliders, focus block timer (5–60 min), **Eye-Strain Guard** & **Meeting-Safe Mode** toggles, in-memory session event timeline, and optional anonymized **JSON / CSV export**. |
+| **Zero-Retention Summary** | Displayed immediately on **Stop & Clear (`Esc`)** — summarizes duration, comfort score, resets, eye rests, blinks, and baselines. Click **Wipe Session & Return** to erase all RAM buffers instantly. |
+
+---
+
+## 📡 Multi-Modal SmartSpectra Signals (12+ Real Parameters)
+
+Every metric rendered in FocusPulse comes directly from **`@smartspectra/node-sdk@3.5.0`** (zero mock or synthetic data in live sessions):
+
+| SDK Bundle | Signal / Parameter | Protobuf Path | Unit | Role in FocusPulse |
+| :--- | :--- | :--- | :---: | :--- |
+| **Core** (`breathingMetrics`) | Breathing Rate | `breathing.rate` | `rpm` | Primary KPI, calibration, drift detection & reset delta |
+| **Core** (`breathingMetrics`) | Chest Breathing Wave | `breathing.upperTrace` | trace | Dual-wave respiratory plot (teal) |
+| **Core** (`breathingMetrics`) | Abdomen Breathing Wave | `breathing.lowerTrace` | trace | Dual-wave plot (indigo) + **Abdomen Share %** meter |
+| **Core** (`cardioMetrics`) | Pulse Rate | `cardio.pulseRate` | `bpm` | Primary KPI, calibration, drift detection & reset delta |
+| **Core** (`cardioMetrics`) | Arterial Pressure Wave | `cardio.arterialPressureTrace` | trace | Live PPG-like pulse waveform |
+| **Core** (`cardioMetrics`) | Pulse-Respiration Quotient | `cardio.pulseRespirationQuotient` | ratio | Cardio-respiratory coupling readout in Overview & Lab |
+| **Core** (`cardioMetrics`) | HRV — RMSSD | `cardio.hrv[].rmssd` | `ms` | Overview KPI & Signals Lab |
+| **Core** (`cardioMetrics`) | HRV — SDNN / Mean NN / Baevsky | `cardio.hrv[]` | `ms` / idx | Full autonomic balance panel in Signals Lab |
+| **Opt-in** (`faceMetrics`) | Blink Detection → Blink Rate | `face.blinking` | `/min` | Rising-edge blink counter powering **20-20-20 Eye Guard** |
+| **Opt-in** (`faceMetrics`) | Talking Detection | `face.talking` | bool | Powers **Meeting-Safe Mode** (pauses nudges while speaking) |
+| **Opt-in** (`faceMetrics`) | Facial Expressions | `face.expression.scores` | `%` | Neutral confidence bars in Signals Lab |
+| **Opt-in** (`edaMetrics`) | EDA Proxy Trace | `eda.trace` | trace | Autonomic trend plot (~35s warmup) in Signals Lab |
+| **Pipeline** | Validation & Readiness | `validationStatus` | code/hint | Honest positioning & lighting guidance strip |
+| **Pipeline** | Local Preview Frames | `videoOutput` | ~10 fps | Throttled local canvas (dropped if **Privacy View** is ON) |
+
+---
+
+## 🧭 Architecture & Security Model
+
+FocusPulse runs **`@smartspectra/node-sdk`** strictly inside the hardened **Electron Main Process** — keeping `PRESAGE_API_KEY` completely unreachable from the renderer UI:
+
+```mermaid
+flowchart LR
+    CAM["Webcam (/dev/video*)"] --> SDK["SmartSpectra SDK v3.5.0<br/>(Main Process Only)"]
+    ENV[".env<br/>PRESAGE_API_KEY"] -.-> SDK
+    SDK --> SVC["SpectraService<br/>(src/main/spectraService.js)"]
+    SVC -->|"Derived numbers"| ENG["BaselineEngine<br/>(src/main/baselineEngine.js)"]
+    SVC -->|"Throttled ~10fps<br/>(dropped in Privacy View)"| IPC["contextBridge Preload<br/>(sandbox: true)"]
+    ENG -->|"Comfort state, nudges,<br/>blink rate, deltas"| IPC
+    IPC --> UI["4-Tab Accessible Studio UI<br/>(src/renderer/*)"]
 ```
 
+### Adaptive Guard Flow
+
+```mermaid
+stateDiagram-v2
+    [*] --> ConsentGate
+    ConsentGate --> Calibrating: Explicit Consent + Start
+    Calibrating --> Settled: 30s baseline locked
+    Settled --> Engaged: Mild drift above baseline
+    Engaged --> Elevated: Sustained drift
+    Elevated --> Nudge: Not speaking & cooldown clear
+    Elevated --> MeetingPaused: Talking detected (Meeting-Safe)
+    Nudge --> ResetPacer: Start 4-4-6 / 4-7-8 / Box / 20-20-20
+    ResetPacer --> Settled: Save Before/After Delta
+    Settled --> Summary: Stop & Clear (Esc)
+    Summary --> ConsentGate: Wipe Session RAM
+```
+
+### Electron Hardening
+- `contextIsolation: true` · `nodeIntegration: false` · `sandbox: true`
+- Strict Content Security Policy (`default-src 'self'`)
+- CommonJS `preload.cjs` exposes only validated `focuspulse:*` IPC methods
+- Renderer never accesses `fs`, `process.env`, Node APIs, or `PRESAGE_API_KEY`
+
 ---
 
-## ♿ Accessibility & Usability Highlights
+## 🛡️ Privacy, Consent & Non-Medical Guarantee
 
-- Neutral, non-judgmental status labels relative to your **own** baseline (*Settled / Engaged / Elevated*).
-- High-contrast **Dark & Light modes** (WCAG AA+).
-- **Reduced Motion toggle** (respects OS `prefers-reduced-motion`).
-- **Privacy View toggle** stops video frame IPC completely while sensing continues calmly behind an orb.
-- **Optional Web Audio chimes** on gentle reset nudges and breathing pacer transitions.
-- **Keyboard shortcuts:** `Esc` (instant stop & clear), `B` (open 60s breathing pacer).
+| Data Type | Saved to Disk? | Sent to AI / LLM? | Retention | Deletion |
+| :--- | :---: | :---: | :--- | :--- |
+| Raw camera frames | **No** | **No** | Transient in RAM only | Instant on `Stop & Clear` (`Esc`) |
+| Derived signals & sparklines | **No** | **No** | In-memory ring buffers (current session) | Instant via **Wipe Session & Return** |
+| Session Summary JSON / CSV | **Only on manual Export** | **No** | User-controlled local file | Delete file manually |
+| SmartSpectra SDK Telemetry | — | — | **Overridden to `enableTelemetry: false` (OFF by default)** | Opt-in toggle on Consent Screen |
+
+Read the full disclosure in [docs/CONSENT_AND_PRIVACY.md](./docs/CONSENT_AND_PRIVACY.md).
 
 ---
 
-## 🚀 Setup & Run
+## ♿ Accessibility & Keyboard Controls
+
+- **High-contrast Dark & Light themes** (WCAG AA+)
+- **Reduced Motion toggle** (automatically respects OS `prefers-reduced-motion`)
+- **Privacy View toggle** hides the webcam feed completely and stops frame IPC
+- **Optional Web Audio chimes** for low-vision / eyes-closed pacing cues
+- **ARIA live regions** for positioning hints and gentle break suggestions
+
+| Shortcut | Action |
+| :---: | :--- |
+| <kbd>B</kbd> | Jump straight to the **Reset Pacer** tab during a session |
+| <kbd>Esc</kbd> | **Emergency Stop & Clear** — halt camera immediately & open summary |
+
+---
+
+## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js `>= 20.0.0` (tested on Node `v22.23.5`, Linux x64 glibc `>= 2.35`)
-- Standard webcam (or virtual webcam such as Iriun Webcam)
-- Presage API Key from https://physiology.presagetech.com
+- **Node.js** `>= 20.0.0` (verified on `v22.23.5`)
+- **OS:** Linux x64 (glibc `>= 2.35`), Linux ARM64, macOS Apple Silicon, or Windows x64
+- **Camera:** Built-in webcam or virtual webcam (e.g., Iriun Webcam)
+- **Presage API Key:** Create one free at [physiology.presagetech.com](https://physiology.presagetech.com)
 
-### Installation
+### Install & Run
 
 ```bash
+# 1. Clone the repository
 git clone https://github.com/mosyan/FocusPulse-presagetech.git
 cd FocusPulse-presagetech
 
+# 2. Configure your API key locally (never committed — git-ignored)
 cp .env.example .env
-# Edit .env and set PRESAGE_API_KEY=your_key_here
+# Edit .env and set PRESAGE_API_KEY=your_presage_api_key_here
 
+# 3. Install dependencies (includes @smartspectra/node-sdk@3.5.0 & Electron)
 npm install
-```
 
-### Verify Camera & Native SDK (Smoke Test)
-
-```bash
+# 4. Run hardware & camera smoke test
 npm run smoke-sdk
+
+# 5. Run unit tests
+npm test
+
+# 6. Launch FocusPulse Studio
+npm start
 ```
 
-*(Verified on Intel Core i3-3110M Ivy Bridge — `AVX`, no `AVX2` — `@smartspectra/node-sdk@3.5.0` runs natively with live V4L2 camera discovery and face/chest validation.)*
+> [!TIP]
+> **Verified on Legacy Hardware!** FocusPulse and `@smartspectra/node-sdk@3.5.0` were smoke-tested natively on an **Intel Core i3-3110M (Ivy Bridge, AVX / no-AVX2), 15 GiB RAM, Kali GNU/Linux Rolling** with `Lenovo EasyCamera` (`/dev/video1`) and `Iriun Webcam` (`/dev/video0`) — zero illegal-instruction crashes, live face & chest validation confirmed.
 
-### Run Unit Tests & Launch App
+---
+
+## 🧪 Testing & Verification
 
 ```bash
-npm test      # Runs BaselineEngine unit tests (4/4 PASS)
-npm start     # Launches FocusPulse Electron desktop app
+npm test          # node --test tests/*.test.js  -> 7/7 PASS
+npm run smoke-sdk # Live native SDK + camera + API auth check
+```
+
+Unit tests cover:
+1. Personal baseline calibration gating (duration + minimum valid samples)
+2. Sustained drift nudge detection & cooldown enforcement
+3. **Meeting-Safe Mode** suppression while talking
+4. Rising-edge blink deduplication & 20-20-20 eye-rest counter
+5. Live sensitivity preset updates without wiping active calibration
+6. Breathing pacer **Before vs. After** delta calculations
+7. Full zero-retention RAM wipe on `reset()`
+
+---
+
+## 📁 Project Structure
+
+```text
+FocusPulse-presagetech/
+├── docs/
+│   ├── CONSENT_AND_PRIVACY.md   # Full camera, retention & SDK telemetry disclosure
+│   └── DEVTO_SUBMISSION.md      # Official #presagechallenge submission post
+├── scripts/
+│   └── smoke-sdk.mjs            # Headless SmartSpectra SDK & camera compatibility test
+├── src/
+│   ├── main/
+│   │   ├── main.js              # Hardened Electron lifecycle, IPC & JSON/CSV export
+│   │   ├── preload.cjs          # Context-isolated window.focusPulse bridge
+│   │   ├── spectraService.js    # Multi-modal @smartspectra/node-sdk wrapper (12+ signals)
+│   │   └── baselineEngine.js    # Pure-JS adaptive calibration, eye guard & comfort engine
+│   └── renderer/
+│       ├── index.html           # Consent Gate, 4-Tab Studio & Zero-Retention Summary
+│       ├── styles.css           # Glassmorphic dark/light WCAG AA+ theme
+│       └── app.js               # Live waveforms, orb pacer, Web Audio & IPC controller
+├── tests/
+│   └── baselineEngine.test.js   # Node built-in test runner suite (7/7 PASS)
+├── .env.example                 # Safe configuration template
+├── LICENSE                      # MIT License
+├── MILESTONES.md                # Full engineering & submission checklist
+├── package.json                 # Scripts, dependencies & engine requirements
+└── README.md                    # Project showcase & documentation
 ```
 
 ---
 
-## 📋 Documentation & Challenge Submission
+## 📄 Documentation & Submission
 
-- [docs/CONSENT_AND_PRIVACY.md](./docs/CONSENT_AND_PRIVACY.md) — Full camera consent, storage, retention, deletion, and SDK telemetry disclosure.
-- [docs/DEVTO_SUBMISSION.md](./docs/DEVTO_SUBMISSION.md) — Official `#presagechallenge` submission draft.
-- [MILESTONES.md](./MILESTONES.md) — Development & verification log.
+- **Consent & Telemetry Disclosure:** [docs/CONSENT_AND_PRIVACY.md](./docs/CONSENT_AND_PRIVACY.md)
+- **Challenge Submission Draft (`#presagechallenge`):** [docs/DEVTO_SUBMISSION.md](./docs/DEVTO_SUBMISSION.md)
+- **Milestones Log:** [MILESTONES.md](./MILESTONES.md)
 
-## 📄 License
+## 🤝 Author & License
 
-MIT License — Mochamad Syaiful Anwar (`@mosyan`).
+Built by **Mochamad Syaiful Anwar** ([@mosyan](https://github.com/mosyan)) for the **DEV.to Presage SmartSpectra SDK Challenge: Round Two**.
+
+Released under the **MIT License**. Note: `@smartspectra/node-sdk` is governed by Presage Technologies' proprietary SDK license and bundled third-party notices inside `node_modules/@smartspectra/node-sdk/`.
