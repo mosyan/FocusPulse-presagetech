@@ -6,19 +6,29 @@
 
 ### Calm Coding & Bio-Aware Studio — Powered by Presage SmartSpectra SDK
 
-[![Challenge](https://img.shields.io/badge/DEV.to-Presage%20Challenge%20R2-0d8f86?style=for-the-badge)](https://dev.to/challenges/presage-2026-12-09)
-[![Track](https://img.shields.io/badge/Track-Accessibility%20%26%20Wellbeing-52d69c?style=for-the-badge)](#)
+[![Live Post](https://img.shields.io/badge/DEV.to-Live%20Submission-0a0a0a?style=for-the-badge&logo=devdotto&logoColor=white)](https://dev.to/mosyan/i-built-the-same-bio-aware-companion-three-ways-electron-372-kb-cqt6-and-android-kotlin-4e46)
+[![Demo Video](https://img.shields.io/badge/YouTube-Live%20Demo-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/58XafoIyAPU)
 [![SmartSpectra](https://img.shields.io/badge/SmartSpectra%20SDK-v3.5.0-7e97ff?style=for-the-badge)](https://smartspectra.presagetech.com/)
-[![Electron](https://img.shields.io/badge/Electron-35-47848F?style=for-the-badge&logo=electron&logoColor=white)](https://www.electronjs.org/)
-[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![CI Desktop](https://img.shields.io/github/actions/workflow/status/mosyan/FocusPulse-presagetech/build.yml?style=for-the-badge&label=Desktop%20CI)](https://github.com/mosyan/FocusPulse-presagetech/actions/workflows/build.yml)
+[![CI Android](https://img.shields.io/github/actions/workflow/status/mosyan/FocusPulse-presagetech/android.yml?style=for-the-badge&label=Android%20APK%20CI)](https://github.com/mosyan/FocusPulse-presagetech/actions/workflows/android.yml)
 [![Tests](https://img.shields.io/badge/Unit%20Tests-7%2F7%20PASS-52d69c?style=for-the-badge)](#testing--verification)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f5c451?style=for-the-badge)](./LICENSE)
 
-**A consent-first, zero-video-retention desktop wellbeing companion that turns 12+ real-time contactless webcam signals into calm breathing pacing, eye-strain protection, and meeting-safe break awareness.**
+**One consent-first, zero-video-retention bio-aware wellbeing companion built three ways — Electron, a `372 KB` native C++20/Qt6 binary, and a native Kotlin Android APK — turning 12+ real-time SmartSpectra signals into calm breathing pacing, eye-strain protection, and meeting-safe break awareness.**
 
-[Features](#-studio-tour) · [Live Signals](#-multi-modal-smartspectra-signals-12-real-parameters) · [Architecture](#-architecture--security-model) · [Privacy & Consent](#-privacy-consent--non-medical-guarantee) · [Quick Start](#-quick-start) · [DEV.to Draft](./docs/DEVTO_SUBMISSION.md)
+[Three Editions](#-three-editions-in-one-repo) · [Features](#-studio-tour) · [Live Signals](#-multi-modal-smartspectra-signals-12-real-parameters) · [Real Test Data](#-verified-on-device-results) · [Quick Start](#-quick-start) · [Live DEV.to Post](https://dev.to/mosyan/i-built-the-same-bio-aware-companion-three-ways-electron-372-kb-cqt6-and-android-kotlin-4e46)
 
 </div>
+
+---
+
+## 🏗️ Three Editions in One Repo
+
+| Edition | Stack & SDK Surface | Output / Size | Highlights |
+| :--- | :--- | :---: | :--- |
+| **Desktop (Electron)** | Electron 35 + Node.js 22 + `@smartspectra/node-sdk@3.5.0` | Win / Mac / Linux installers (CI green) | Rapid 4-tab Studio, hardened IPC, `EN`/`ID`, auto `ffmpeg` `YU12` bridge |
+| **Desktop (Full Native)** | Pure **C++20 + Qt 6.11.2** + `dlopen("libsmartspectra_capi.so")` | **`372 KB`** ELF binary | Zero Chromium/Node.js/`protoc`, built for legacy **Ivy Bridge i3-3110M (no AVX2)** |
+| **Android Companion** | Native **Kotlin** + `com.presagetech:smartspectra:3.5.0` + CameraX | **`30.6 MB`** `arm64-v8a` APK (`v1.2.0`) | Desk companion with **haptic nudges**, Privacy Mode, Clean Calibration Guard, JSON/CSV Share |
 
 ---
 
@@ -232,40 +242,73 @@ Unit tests cover:
 
 ---
 
+## 📊 Verified On-Device Results
+
+Real exported telemetry from **FocusPulse Android** comparing a casual singing test against a calm **8m 54s (534s)** session:
+
+| Metric | Test 1: Singing *"Shallow"* (92s) | Test 2: Calm Session (534s / 8m 54s) |
+| :--- | :---: | :---: |
+| **Baseline Breathing** | `26.1 rpm` *(caught calibration poisoning → fixed in `v1.2.0`)* | **`17.5 rpm`** *(realistic resting)* |
+| **Baseline Pulse** | `90.8 bpm` | `93.3 bpm` |
+| **Comfort Score** | `100` *(stuck)* | **`89`** *(dynamic)* |
+| **Total Blinks** | `5` *(fired `20-20-20` eye nudge)* | **`103`** *(~11.6 /min)* |
+| **Guided Resets Completed** | `0` | **`1`** *(37s breathing reset)* |
+| **Breathing Nudges** | `0` | **`3`** *(exact **180.0s** cooldown verified)* |
+
+Watch the live Android demo: **[youtu.be/58XafoIyAPU](https://youtu.be/58XafoIyAPU)**
+
+---
+
 ## 📁 Project Structure
 
 ```text
 FocusPulse-presagetech/
+├── .github/workflows/
+│   ├── build.yml                # Cross-platform Electron CI (Linux/Win/macOS)
+│   └── android.yml              # Cloud Gradle APK builder (arm64-v8a)
+├── android/                     # Native Kotlin + CameraX Desk Companion (v1.2.0)
+│   └── app/src/main/java/com/mosyan/focuspulse/
+│       ├── MainActivity.kt      # 4-tab Studio UI, haptics, chimes, Dark/Light & Share
+│       ├── BaselineEngine.kt    # Clean Calibration Guard, deltas & event timeline
+│       └── I18n.kt              # Bilingual EN/ID strings (default EN)
+├── assets/                      # Master SVG icon + multi-size PNG/ICO exports
 ├── docs/
 │   ├── CONSENT_AND_PRIVACY.md   # Full camera, retention & SDK telemetry disclosure
-│   └── DEVTO_SUBMISSION.md      # Official #presagechallenge submission post
+│   └── DEVTO_SUBMISSION.md      # Published #presagechallenge submission article
+├── native/                      # Full Native C++20 + Qt 6 edition (372 KB binary)
+│   ├── CMakeLists.txt
+│   └── src/
+│       ├── smartspectra_capi.h  # Runtime dlopen() mirror of libsmartspectra_capi.so
+│       ├── proto_decoder.hpp    # Zero-dependency protobuf wire decoder
+│       ├── baseline_engine.hpp  # C++20 adaptive baseline & eye-strain guard
+│       ├── spectra_worker.*     # C API worker + ffmpeg YU12 virtual camera bridge
+│       ├── widgets.hpp          # QPainter gauge, waveforms, balance bar & breath orb
+│       ├── i18n.hpp             # Bilingual EN/ID strings (default EN)
+│       └── main_window.*        # 3-screen, 4-tab native desktop Studio UI
 ├── scripts/
-│   └── smoke-sdk.mjs            # Headless SmartSpectra SDK & camera compatibility test
-├── src/
-│   ├── main/
-│   │   ├── main.js              # Hardened Electron lifecycle, IPC & JSON/CSV export
-│   │   ├── preload.cjs          # Context-isolated window.focusPulse bridge
-│   │   ├── spectraService.js    # Multi-modal @smartspectra/node-sdk wrapper (12+ signals)
-│   │   └── baselineEngine.js    # Pure-JS adaptive calibration, eye guard & comfort engine
-│   └── renderer/
-│       ├── index.html           # Consent Gate, 4-Tab Studio & Zero-Retention Summary
-│       ├── styles.css           # Glassmorphic dark/light WCAG AA+ theme
-│       └── app.js               # Live waveforms, orb pacer, Web Audio & IPC controller
+│   ├── smoke-sdk.mjs            # Headless SmartSpectra SDK & camera compatibility test
+│   └── install-desktop.sh       # Linux desktop menu + hicolor icon installer
+├── src/                         # Electron 35 + @smartspectra/node-sdk@3.5.0 edition
+│   ├── main/                    # main.js, preload.cjs, spectraService.js, baselineEngine.js
+│   └── renderer/                # index.html, styles.css, app.js, i18n.js, focuspulse.svg
 ├── tests/
 │   └── baselineEngine.test.js   # Node built-in test runner suite (7/7 PASS)
-├── .env.example                 # Safe configuration template
+├── electron-builder.yml         # AppImage/deb, NSIS/portable exe, dmg/zip packaging
+├── .env.example                 # Safe configuration template (never bundled)
 ├── LICENSE                      # MIT License
-├── MILESTONES.md                # Full engineering & submission checklist
-├── package.json                 # Scripts, dependencies & engine requirements
-└── README.md                    # Project showcase & documentation
+├── MILESTONES.md                # Full engineering & submission log
+├── package.json
+└── README.md
 ```
 
 ---
 
 ## 📄 Documentation & Submission
 
+- **Live DEV.to Submission (`#presagechallenge`):** [I Built the Same Bio-Aware Companion Three Ways](https://dev.to/mosyan/i-built-the-same-bio-aware-companion-three-ways-electron-372-kb-cqt6-and-android-kotlin-4e46)
+- **Live Demo Video:** [youtu.be/58XafoIyAPU](https://youtu.be/58XafoIyAPU)
 - **Consent & Telemetry Disclosure:** [docs/CONSENT_AND_PRIVACY.md](./docs/CONSENT_AND_PRIVACY.md)
-- **Challenge Submission Draft (`#presagechallenge`):** [docs/DEVTO_SUBMISSION.md](./docs/DEVTO_SUBMISSION.md)
+- **Submission Source Copy:** [docs/DEVTO_SUBMISSION.md](./docs/DEVTO_SUBMISSION.md)
 - **Milestones Log:** [MILESTONES.md](./MILESTONES.md)
 
 ## 🤝 Author & License
