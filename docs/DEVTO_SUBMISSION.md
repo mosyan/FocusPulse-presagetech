@@ -36,11 +36,11 @@ Every edition shares the exact same **4-tab FocusPulse Studio** experience:
 
 ## Demo
 
-> **[INSERT 60–90s DEMO VIDEO / SCREEN RECORDING LINK HERE]**
->
-> *Featuring real Android v1.2.0 desk-companion testing (live `Speaking · paused` suppression while singing, 20-20-20 low-blink guard firing at `5 → 0 /min`, smooth Pulse/Chest/Abdomen waveforms, Reset Pacer delta, and Zero-Retention Wipe) alongside the 372 KB native C++/Qt6 Linux build.*
+{% youtube 58XafoIyAPU %}
 
-*(Tip: add screenshots from your Android recording and Desktop Native window right here before hitting Publish!)*
+Direct link: https://youtu.be/58XafoIyAPU
+
+Real on-device **Android companion** screen recording demonstrating live SmartSpectra physiological tracking (`Pulse`, `Breathing`, `Blink Rate`, `PRQ`, live Arterial Pulse / Chest / Abdomen waveforms), `Speaking · paused` Meeting-Safe detection, and the 20-20-20 eye-strain nudge — followed by the exported **534-second (8m 54s)** calm session telemetry below.
 
 ---
 
