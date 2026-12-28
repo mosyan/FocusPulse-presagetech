@@ -146,6 +146,38 @@ The bug it exposed: because I was singing and swaying during the first 30 second
 - **Human-readable coaching chips** (`Hold still`, `Show chest`, `Center`, `Too dark`) localized in **EN / ID**.
 - **Dismiss (`✕`) button** on nudge banners + color-coded waveform legend (`● Pulse  ● Chest  ● Abdomen`).
 
+### Follow-Up Calm Session Verification (8m 54s Real Run on Android)
+
+Running a second, calm **534-second (8m 54s)** session on the phone proved how dramatically clean calibration changes the experience — dynamic comfort scoring, realistic resting breathing baseline, **103 counted blinks** (~11.6/min), a completed **37s guided breathing reset**, and exact **180.0-second cooldown enforcement** between nudges:
+
+| Metric | Test 1: Singing *"Shallow"* (92s) | Test 2: Calm Session (534s / 8m 54s) |
+| :--- | :---: | :---: |
+| **Baseline Breathing** | `26.1 rpm` *(poisoned by singing)* | **`17.5 rpm`** *(realistic resting)* |
+| **Baseline Pulse** | `90.8 bpm` | `93.3 bpm` |
+| **Comfort Score** | `100` *(stuck)* | **`89`** *(dynamic)* |
+| **Total Blinks** | `5` *(~3.3/min → fired `eye-nudge`)* | **`103`** *(~11.6/min)* |
+| **Guided Resets Completed** | `0` | **`1`** *(37s breathing reset)* |
+| **Breathing Nudges** | `0` | **`3`** *(exact **180.0s** cooldown between #1 and #2!)* |
+
+```json
+{
+  "durationSec": 534,
+  "comfortScore": 89,
+  "resetsTaken": 1,
+  "eyeRestsTaken": 0,
+  "totalBlinks": 103,
+  "baselineBreath": 17.5,
+  "baselinePulse": 93.3,
+  "events": [
+    { "timestamp": 1798442709206, "kind": "baseline", "message": "Personal baseline locked" },
+    { "timestamp": 1798442745615, "kind": "nudge", "message": "Gentle breathing reset suggested" },
+    { "timestamp": 1798442925644, "kind": "nudge", "message": "Gentle breathing reset suggested" },
+    { "timestamp": 1798443180270, "kind": "reset", "message": "Completed guided breathing reset (37s)" },
+    { "timestamp": 1798443200730, "kind": "nudge", "message": "Gentle breathing reset suggested" }
+  ]
+}
+```
+
 ---
 
 ## Consent and Data Handling
